@@ -84,7 +84,7 @@ const Notification: React.FC = () => {
               <div className="flex items-center justify-center">
                 {getNotificationIcon(notification.type)}
               </div>
-              <p className="text-wrap break-all">
+              <p className="text-wrap wrap-anywhere">
                 {notification.message.map((msg, i) => (
                   <React.Fragment key={i}>
                     {i === 0 ? "" : " "}
