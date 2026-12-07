@@ -8,6 +8,7 @@ import { icons, Info, Menu, Globe, Check } from "lucide-react";
 import { useGetExplorerLink } from "@/hooks/Explorer";
 import Ickb from "./Ickb";
 import { Tooltip } from "react-tooltip";
+import { createPortal } from "react-dom";
 import ReactDOMServer from "react-dom/server";
 import IckbInfo from "./IckbInfo";
 import { IckbModal } from "./IckbModal";
@@ -70,6 +71,32 @@ function NavItemMobile({
   );
 }
 
+// The iCKB title owns its Info modal, so leaving the page, even by browser Back, unmounts and
+// closes it, and Forward returns with it closed. The modal is portaled to <body>, since inside the
+// title's <h1> it would take the heading's font.
+function IckbTitle() {
+  const [infoOpen, setInfoOpen] = useState(false);
+  const { t } = useTranslation();
+  return <>
+    iCKB
+    <a
+      data-tooltip-id="top-tooltip"
+      className="hidden sm:inline-block "
+      data-tooltip-html={ReactDOMServer.renderToStaticMarkup(IckbInfo({ whatIsIckb: t("ickbInfo.whatIsIckb"), desc: t("ickbInfo.desc"), fasterWithdrawals: t("ickbInfo.fasterWithdrawals"), fasterWithdrawalsDesc: t("ickbInfo.fasterWithdrawalsDesc"), greaterLiquidity: t("ickbInfo.greaterLiquidity"), greaterLiquidityDesc: t("ickbInfo.greaterLiquidityDesc"), learnMore: t("ickbInfo.learnMore") }))}
+    >
+      <Info className="w-5 h-5 cursor-pointer ml-1 inline-block" />
+    </a>
+    <a
+
+      className="inline-block sm:hidden "
+      onClick={()=>{setInfoOpen(true)}}
+    >
+      <Info className="w-5 h-5 cursor-pointer ml-1 inline-block" />
+    </a>
+    {infoOpen&& createPortal(<IckbModal isOpen={infoOpen} onClose={()=>setInfoOpen(false)} infos={IckbInfo({ whatIsIckb: t("ickbInfo.whatIsIckb"), desc: t("ickbInfo.desc"), fasterWithdrawals: t("ickbInfo.fasterWithdrawals"), fasterWithdrawalsDesc: t("ickbInfo.fasterWithdrawalsDesc"), greaterLiquidity: t("ickbInfo.greaterLiquidity"), greaterLiquidityDesc: t("ickbInfo.greaterLiquidityDesc"), learnMore: t("ickbInfo.learnMore") })} />, document.body)}
+  </>;
+}
+
 // The pages a URL hash opens; any other hash, or none, opens the Dashboard and is left as it is.
 const PAGES = ["dashboard", "deposit", "transfer", "ickb"];
 const pageOfHash = () => {
@@ -92,7 +119,6 @@ const AppLayout: React.FC = () => {
   };
   const [isOpen, setIsOpen] = useState(false);
   const { index } = useGetExplorerLink();
-  const [infoOpen, setInfoOpen] = useState(false);
   const { t, i18n } = useTranslation();
   const currentLang = (Object.keys(SUPPORTED_LANGUAGES).includes(i18n.language) ? i18n.language : "en") as SupportedLanguage;
 
@@ -105,23 +131,7 @@ const AppLayout: React.FC = () => {
       case "transfer":
         return t("common.transfer");
       case "ickb":
-        return <>
-          iCKB
-          <a
-            data-tooltip-id="top-tooltip"
-            className="hidden sm:inline-block "
-            data-tooltip-html={ReactDOMServer.renderToStaticMarkup(IckbInfo({ whatIsIckb: t("ickbInfo.whatIsIckb"), desc: t("ickbInfo.desc"), fasterWithdrawals: t("ickbInfo.fasterWithdrawals"), fasterWithdrawalsDesc: t("ickbInfo.fasterWithdrawalsDesc"), greaterLiquidity: t("ickbInfo.greaterLiquidity"), greaterLiquidityDesc: t("ickbInfo.greaterLiquidityDesc"), learnMore: t("ickbInfo.learnMore") }))}
-          >
-            <Info className="w-5 h-5 cursor-pointer ml-1 inline-block" />
-          </a>
-          <a
-
-            className="inline-block sm:hidden "
-            onClick={()=>{setInfoOpen(true)}}
-          >
-            <Info className="w-5 h-5 cursor-pointer ml-1 inline-block" />
-          </a>
-        </>;
+        return <IckbTitle />;
       default:
         return currentPage.charAt(0).toUpperCase() + currentPage.slice(1);
     }
@@ -292,8 +302,6 @@ const AppLayout: React.FC = () => {
           boxShadow: ' 0px 4px 6px -2px #88888814,0px 10px 15px -3px #8888881F',
         }}
       />
-      {infoOpen&& <IckbModal isOpen={infoOpen} onClose={()=>setInfoOpen(false)} infos={IckbInfo({ whatIsIckb: t("ickbInfo.whatIsIckb"), desc: t("ickbInfo.desc"), fasterWithdrawals: t("ickbInfo.fasterWithdrawals"), fasterWithdrawalsDesc: t("ickbInfo.fasterWithdrawalsDesc"), greaterLiquidity: t("ickbInfo.greaterLiquidity"), greaterLiquidityDesc: t("ickbInfo.greaterLiquidityDesc"), learnMore: t("ickbInfo.learnMore") })} />
-    }
     </div>
   );
 };
