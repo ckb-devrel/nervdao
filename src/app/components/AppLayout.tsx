@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useSyncExternalStore } from "react";
 import { Dashboard } from "./Dashboard";
 import Title from "./Ttitle";
 import Deposit from "./Deposit";
@@ -70,8 +70,26 @@ function NavItemMobile({
   );
 }
 
+// The pages a URL hash opens; any other hash, or none, opens the Dashboard and is left as it is.
+const PAGES = ["dashboard", "deposit", "transfer", "ickb"];
+const pageOfHash = () => {
+  const page = location.hash.slice(1);
+  return PAGES.includes(page) ? page : "dashboard";
+};
+const onHashChange = (change: () => void) => {
+  addEventListener("hashchange", change);
+  return () => removeEventListener("hashchange", change);
+};
+
 const AppLayout: React.FC = () => {
-  const [currentPage, setCurrentPage] = useState("dashboard");
+  // The page is the URL hash, so a link or reload opens it. AppLayout renders only once a wallet
+  // is connected, so it is never server-rendered and its first render already reads the hash.
+  const currentPage = useSyncExternalStore(onHashChange, pageOfHash, () => "dashboard");
+  // Setting location.hash, not history.pushState: it also fires hashchange, so the URL stays the
+  // only state. Pushed, so Back returns to the previous tab.
+  const setCurrentPage = (page: string) => {
+    location.hash = page;
+  };
   const [isOpen, setIsOpen] = useState(false);
   const { index } = useGetExplorerLink();
   const [infoOpen, setInfoOpen] = useState(false);
