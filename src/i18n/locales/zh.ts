@@ -121,7 +121,6 @@ const zh = {
     insufficientBalanceWithFee: "CKB 余额不足，需额外预留交易手续费",
     minimumAmount: "该地址的最小转账金额为 {{amount}} CKB",
     walletUnavailable: "钱包当前不可用",
-    transferSuccess: "转账已确认：{{hash}}",
   },
   depositFaq: {
     faq: "常见问题",
@@ -254,11 +253,9 @@ const zh = {
     missingDepositBlockInfo: "缺少存款交易区块信息",
     missingRedeemTransaction: "未找到赎回交易",
     missingRedeemBlockHash: "缺少赎回交易区块哈希",
-    redeemSuccess: "赎回成功：{{hash}}",
-    withdrawSuccess: "提取成功：{{hash}}",
     minimalDepositAmount: "最小存款金额为 {{amount}} CKB",
-    pendingTransaction: "交易已发送，等待上链",
-    committed: "交易已成功上链",
+    pendingTransaction: "交易 <tx>{{hash}}</tx> 已发送，等待确认……",
+    committed: "交易 <tx>{{hash}}</tx> 已确认。",
   },
 };
 

@@ -4,6 +4,7 @@ import { useNotification } from "@/context/NotificationProvider";
 import { useTranslation } from "react-i18next";
 import { groupDigits, sanitizeNumericInput } from "@/utils/stringUtils";
 import { clearCacheOnUnknownInput, formatError } from "@/utils/errorUtils";
+import { useGetExplorerLink } from "@/hooks/Explorer";
 import { ButtonLoadingContent } from "./ButtonLoadingContent";
 
 const DepositForm: React.FC = () => {
@@ -15,6 +16,7 @@ const DepositForm: React.FC = () => {
   const [showMaxBalanceHint, setShowMaxBalanceHint] = useState<boolean>(false);
   const signer = ccc.useSigner();
   const { showNotification, removeNotification } = useNotification();
+  const { withTx } = useGetExplorerLink();
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -101,11 +103,11 @@ const DepositForm: React.FC = () => {
         .catch(clearCacheOnUnknownInput(signer.client));
       progressId = showNotification(
         "progress",
-        t("notifications.pendingTransaction")
+        withTx("notifications.pendingTransaction", txHash)
       );
       setDepositPending(true);
       await signer.client.waitTransaction(txHash);
-      showNotification("success", t("notifications.committed"));
+      showNotification("success", withTx("notifications.committed", txHash));
     } catch (error) {
       showNotification(
         "error",

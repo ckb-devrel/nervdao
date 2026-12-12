@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useNotification } from "@/context/NotificationProvider";
 import { groupDigits, sanitizeNumericInput } from "@/utils/stringUtils";
 import { clearCacheOnUnknownInput, formatError } from "@/utils/errorUtils";
+import { useGetExplorerLink } from "@/hooks/Explorer";
 import { ButtonLoadingContent } from "./ButtonLoadingContent";
 
 const Transfer: React.FC = () => {
@@ -13,6 +14,7 @@ const Transfer: React.FC = () => {
   const { client } = ccc.useCcc();
   const { t } = useTranslation();
   const { showNotification, removeNotification } = useNotification();
+  const { withTx } = useGetExplorerLink();
   const [address, setAddress] = useState("");
   const [amount, setAmount] = useState("");
   const [balance, setBalance] = useState("-");
@@ -167,14 +169,11 @@ const Transfer: React.FC = () => {
         .catch(clearCacheOnUnknownInput(signer.client));
       progressId = showNotification(
         "progress",
-        t("notifications.pendingTransaction"),
+        withTx("notifications.pendingTransaction", txHash),
       );
       setIsPending(true);
       await signer.client.waitTransaction(txHash);
-      showNotification(
-        "success",
-        t("transferForm.transferSuccess", { hash: txHash }),
-      );
+      showNotification("success", withTx("notifications.committed", txHash));
       setAmount("");
       setTransactionFee("-");
       setShowMaxBalanceHint(false);

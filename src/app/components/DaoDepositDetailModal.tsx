@@ -44,7 +44,7 @@ export function DaoDepositDetailModal({
   const [isPending, setIsPending] = useState(false);
   const transaction = cell?.[1].transaction;
 
-  const { index } = useGetExplorerLink();
+  const { index, withTx } = useGetExplorerLink();
   const { t } = useTranslation();
 
   const signer = ccc.useSigner();
@@ -84,11 +84,11 @@ export function DaoDepositDetailModal({
         .catch(clearCacheOnUnknownInput(signer.client));
       progressId = showNotification(
         "progress",
-        t("notifications.pendingTransaction")
+        withTx("notifications.pendingTransaction", result)
       );
       setIsPending(true);
       await signer.client.waitTransaction(result);
-      showNotification("success", t("notifications.redeemSuccess", { hash: result }));
+      showNotification("success", withTx("notifications.committed", result));
     } catch (error) {
       showNotification(
         "error",

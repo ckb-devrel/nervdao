@@ -41,7 +41,7 @@ export function DaoWithdrawDetailModal({
   dao,
   tip,
 }: DaoWithdrawDetailModalProps) {
-  const { index } = useGetExplorerLink();
+  const { index, withTx } = useGetExplorerLink();
   const signer = ccc.useSigner();
   const { t } = useTranslation();
 
@@ -136,11 +136,11 @@ export function DaoWithdrawDetailModal({
         .catch(clearCacheOnUnknownInput(signer.client));
       progressId = showNotification(
         "progress",
-        t("notifications.pendingTransaction")
+        withTx("notifications.pendingTransaction", result)
       );
       setIsPending(true);
       await signer.client.waitTransaction(result);
-      showNotification("success", t("notifications.withdrawSuccess", { hash: result }));
+      showNotification("success", withTx("notifications.committed", result));
     } catch (error) {
       showNotification(
         "error",
@@ -158,6 +158,7 @@ export function DaoWithdrawDetailModal({
     dao,
     showNotification,
     removeNotification,
+    withTx,
     t,
   ]);
 
