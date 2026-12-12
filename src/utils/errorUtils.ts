@@ -1,3 +1,5 @@
+import { ccc } from "@ckb-ccc/connector-react";
+
 function safeStringify(value: object): string | undefined {
   const seen = new WeakSet<object>();
 
@@ -67,4 +69,19 @@ function formatErrorValue(
 
 export function formatError(error: unknown): string {
   return formatErrorValue(error, new WeakSet<object>()) ?? "Unknown error";
+}
+
+// Use as `.catch(clearCacheOnUnknownInput(client))` on a send. CCC's cache keeps
+// offering an output of an earlier send from this page after another tab,
+// device or process spends it, so the node rejects every send built on it
+// until reload. The error names only the first missing input, so dropping
+// that one cell could leave others; clearing drops them all, at the cost of
+// forgetting this page's own pending sends.
+export function clearCacheOnUnknownInput(client: ccc.Client) {
+  return async (error: unknown): Promise<never> => {
+    if (error instanceof ccc.ErrorClientResolveUnknown) {
+      await client.cache.clear();
+    }
+    throw error;
+  };
 }
