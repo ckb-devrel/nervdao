@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import CircularProgress from "./CircularProgress";
 import { ccc } from "@ckb-ccc/connector-react";
-import { formatBalance, truncateAddress } from "@/utils/stringUtils";
+import { formatBalance, groupDigits, truncateAddress } from "@/utils/stringUtils";
 import { useDaoDeposits, useDaoRedeems } from "@/hooks/DaoCollect";
 import SkeletonLoader from "./SkeletonLoader";
 import { User } from "lucide-react";
@@ -162,7 +162,7 @@ const DashboardProfile: React.FC<{
           </div>
           <div className="flex justify-between items-center mt-1">
             <span className="font-play text-white text-lg font-bold">
-              {ccc.fixedPointToString(value, 8)} CKB
+              {groupDigits(ccc.fixedPointToString(value, 8))} CKB
             </span>
           </div>
           <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -193,7 +193,7 @@ const DashboardProfile: React.FC<{
           <span>{t("dashboardProfile.apy")}</span>
         </div>
         <div className="flex justify-between items-center mt-1 font-play text-white text-lg font-bold">
-          <span>{ccc.fixedPointToString(profit, 8)} CKB</span>
+          <span>{groupDigits(ccc.fixedPointToString(profit, 8))} CKB</span>
           <span>{apy}</span>
         </div>
       </div>
@@ -214,7 +214,7 @@ const DashboardProfile: React.FC<{
           </div>
           <div className="flex justify-between items-center mt-1">
             <span className="font-play text-white text-lg font-bold">
-              {ccc.fixedPointToString(ickbBbalance, 8)} CKB
+              {groupDigits(ccc.fixedPointToString(ickbBbalance, 8))} CKB
             </span>
           </div>
           

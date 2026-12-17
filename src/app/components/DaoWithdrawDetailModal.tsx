@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { ccc } from "@ckb-ccc/connector-react";
-import { truncateString } from "@/utils/stringUtils";
+import { groupDigits, truncateString } from "@/utils/stringUtils";
 import { clearCacheOnUnknownInput, formatError } from "@/utils/errorUtils";
 import Link from "next/link";
 import CircularProgress from "./CircularProgress";
@@ -200,21 +200,21 @@ export function DaoWithdrawDetailModal({
         </div>
 
         <div className="text-center mb-4">
-          <p className="text-xl font-play font-bold">{amount} CKB</p>
+          <p className="text-xl font-play font-bold">{groupDigits(amount)} CKB</p>
         </div>
 
         <div className="bg-gray-700 rounded-lg p-4 mb-4">
           <div className="flex justify-between mb-2">
             <span>{t("daoWithdrawModal.originalDeposit")}</span>
-            <span>{amount} CKB</span>
+            <span>{groupDigits(amount)} CKB</span>
           </div>
           <div className="flex justify-between mb-2">
             <span>{t("daoWithdrawModal.transactionFee")}</span>
-            <span>-{transactionFee} CKB</span>
+            <span>-{groupDigits(transactionFee)} CKB</span>
           </div>
           <div className="flex justify-between">
             <span>{t("daoWithdrawModal.compensation")}</span>
-            <span className="text-green-400">+{profit} CKB</span>
+            <span className="text-green-400">+{groupDigits(profit)} CKB</span>
           </div>
         </div>
 

@@ -18,7 +18,13 @@ export function formatBalance(balanceStr: string): string {
   if (isNaN(number)) {
     return '0.00';
   }
-  return number.toFixed(2);
+  return groupDigits(number.toFixed(2));
+}
+
+/** Thousands separators for the whole part of a decimal string; sign, decimals and non-numbers stay as is. */
+export function groupDigits(text: string): string {
+  // Only up to the dot: the same lookahead over the decimals would group them too.
+  return text.replace(/^[^.]*/, (whole) => whole.replace(/\B(?=(\d{3})+$)/g, ","));
 }
 export function toText(n: bigint) {
   return String(n / CKB) + String(Number(n % CKB) / Number(CKB)).slice(1);

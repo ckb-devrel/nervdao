@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { DaoDepositDetailModal } from "./DaoDepositDetailModal";
 import { DaoWithdrawDetailModal } from "./DaoWithdrawDetailModal";
 import { DaoInfo } from "@/hooks/DaoCollect";
+import { groupDigits } from "@/utils/stringUtils";
 import { useTranslation } from "react-i18next";
 
 export const DaoCard = ({
@@ -112,7 +113,7 @@ export const DaoCard = ({
               : t("daoCard.deposited")}
           </span>
         </div>
-        <div className="text-2xl font-bold text-white mb-4">{amount} CKB</div>
+        <div className="text-2xl font-bold text-white mb-4">{groupDigits(amount)} CKB</div>
 
         <div className="flex justify-between items-center mb-1 text-sm">
           <span className="text-gray-400">
@@ -151,7 +152,7 @@ export const DaoCard = ({
               d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"
             />
           </svg>
-          <span className="text-sm">{profit} CKB</span>
+          <span className="text-sm">{groupDigits(profit)} CKB</span>
         </div>
       </div>
       {isRedeeming ? (

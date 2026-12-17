@@ -3,6 +3,7 @@ import { ccc } from "@ckb-ccc/connector-react";
 import { icons } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useGetExplorerLink } from "@/hooks/Explorer";
+import { groupDigits } from "@/utils/stringUtils";
 
 interface DashboardHistoryItemProps {
   transaction: ccc.ClientTransactionResponse;
@@ -117,7 +118,7 @@ export function DashboardHistoryItem({
         </div>
       </div>
       <div className="text-white font-work-sans text-body-2">
-        {formattedAmount} CKB
+        {groupDigits(formattedAmount)} CKB
       </div>
     </a>
   );
