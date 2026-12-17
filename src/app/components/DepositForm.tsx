@@ -2,7 +2,7 @@ import React, { useEffect, useState  } from "react";
 import { ccc } from "@ckb-ccc/connector-react";
 import { useNotification } from "@/context/NotificationProvider";
 import { useTranslation } from "react-i18next";
-import { sanitizeNumericInput } from "@/utils/stringUtils";
+import { groupDigits, sanitizeNumericInput } from "@/utils/stringUtils";
 import { clearCacheOnUnknownInput, formatError } from "@/utils/errorUtils";
 import { ButtonLoadingContent } from "./ButtonLoadingContent";
 
@@ -174,7 +174,7 @@ const DepositForm: React.FC = () => {
         {t("depositForm.depositToNervosDAO")}
       </h2>
       <p className="text-gray-400 mb-2">{t("depositForm.availableCkb")}</p>
-      <p className="text-3xl font-bold font-play mb-4">{balance} CKB</p>
+      <p className="text-3xl font-bold font-play mb-4">{groupDigits(balance)} CKB</p>
 
       <div className='relative flex items-center mb-4'>
         <input className="w-full text-left border-white/10 focus:border-cyan-500 bg-white/5 hover:bg-white/10 focus:bg-white/5 rounded text-base p-3 pr-16"
@@ -195,7 +195,7 @@ const DepositForm: React.FC = () => {
 
       <div className="flex justify-between border-t border-white/20 pt-4">
         <span>{t("depositForm.transactionFee")}</span>
-        <span>{transactionFee} CKB</span>
+        <span>{groupDigits(transactionFee)} CKB</span>
       </div>
 
       <button

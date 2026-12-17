@@ -1,6 +1,6 @@
 import { useGetExplorerLink } from "@/hooks/Explorer";
 import { useNotification } from "@/context/NotificationProvider";
-import { truncateString } from "@/utils/stringUtils";
+import { groupDigits, truncateString } from "@/utils/stringUtils";
 import { clearCacheOnUnknownInput, formatError } from "@/utils/errorUtils";
 import { ccc } from "@ckb-ccc/connector-react";
 import React, { useEffect, useState } from "react";
@@ -153,7 +153,7 @@ export function DaoDepositDetailModal({
           <div className="bg-cyan-500 rounded-full p-2 mb-2">
             <img src="./svg/deposit.svg" alt="CKB" width={24} height={24} />
           </div>
-          <div className="text-2xl font-play font-bold">{amount} CKB</div>
+          <div className="text-2xl font-play font-bold">{groupDigits(amount)} CKB</div>
         </div>
 
         <div className="bg-gray-700 rounded-lg p-4 mb-4">
@@ -162,7 +162,7 @@ export function DaoDepositDetailModal({
             {isLoading ? (
               <span className="animate-pulse bg-gray-300 h-6 w-24 rounded"></span>
             ) : (
-              <span>{transactionFee} CKB</span>
+              <span>{groupDigits(transactionFee)} CKB</span>
             )}
           </div>
           <div className="flex justify-between font-work-sans">
@@ -170,7 +170,7 @@ export function DaoDepositDetailModal({
             {isLoading ? (
               <span className="animate-pulse bg-gray-300 h-6 w-24 rounded"></span>
             ) : (
-              <span>{parseFloat(amount) + parseFloat(transactionFee)} CKB</span>
+              <span>{groupDigits(String(parseFloat(amount) + parseFloat(transactionFee)))} CKB</span>
             )}
           </div>
         </div>
@@ -218,7 +218,7 @@ export function DaoDepositDetailModal({
           </div>
           <div className="flex justify-between">
             <span className="text-gray-400">{t("daoDepositModal.estimatedCompensation")}</span>
-            <span>{profit} CKB</span>
+            <span>{groupDigits(profit)} CKB</span>
           </div>
         </div>
 

@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ccc } from "@ckb-ccc/connector-react";
 import { useTranslation } from "react-i18next";
 import { useNotification } from "@/context/NotificationProvider";
-import { sanitizeNumericInput } from "@/utils/stringUtils";
+import { groupDigits, sanitizeNumericInput } from "@/utils/stringUtils";
 import { clearCacheOnUnknownInput, formatError } from "@/utils/errorUtils";
 import { ButtonLoadingContent } from "./ButtonLoadingContent";
 
@@ -195,7 +195,7 @@ const Transfer: React.FC = () => {
           {t("transferForm.sendCkb")}
         </h2>
         <p className="text-gray-400 mb-2">{t("transferForm.availableCkb")}</p>
-        <p className="text-3xl font-bold font-play mb-6">{balance} CKB</p>
+        <p className="text-3xl font-bold font-play mb-6">{groupDigits(balance)} CKB</p>
 
         <label className="block text-gray-400 mb-2" htmlFor="recipient-address">
           {t("transferForm.recipientAddress")}
@@ -253,7 +253,7 @@ const Transfer: React.FC = () => {
 
         <div className="flex justify-between border-t border-white/20 pt-4 mt-5">
           <span>{t("transferForm.transactionFee")}</span>
-          <span>{transactionFee} CKB</span>
+          <span>{groupDigits(transactionFee)} CKB</span>
         </div>
 
         <button
