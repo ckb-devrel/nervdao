@@ -28,8 +28,7 @@
     "react-loader-spinner": "^8.0.2",
     "react-spinners": "^0.17.0",
     "react-tooltip": "^6.0.8",
-    "styled-components": "^6.5.2",
-    "tailwindcss-pseudo-elements": "^2.0.0"
+    "styled-components": "^6.5.2"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.5",
