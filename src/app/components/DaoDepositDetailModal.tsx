@@ -170,7 +170,7 @@ export function DaoDepositDetailModal({
             {isLoading ? (
               <span className="animate-pulse bg-gray-300 h-6 w-24 rounded"></span>
             ) : (
-              <span>{groupDigits(String(parseFloat(amount) + parseFloat(transactionFee)))} CKB</span>
+              <span>{groupDigits(ccc.fixedPointToString(ccc.fixedPointFrom(amount) + ccc.fixedPointFrom(transactionFee)))} CKB</span>
             )}
           </div>
         </div>
