@@ -161,7 +161,9 @@ const DepositForm: React.FC = () => {
   };
 
   const handleMax = async () => {
-    if (!signer) return;
+    // The end of a send clears the amount, so the amount stays fixed until then rather than lose
+    // a draft typed meanwhile.
+    if (!signer || transTbc) return;
     const { script: lock } = await signer.getRecommendedAddressObj();
     const tx = ccc.Transaction.from({
       outputs: [
@@ -197,14 +199,15 @@ const DepositForm: React.FC = () => {
       <p className="text-3xl font-bold font-play mb-4">{groupDigits(balance)} CKB</p>
 
       <div className='relative flex items-center mb-4'>
-        <input className="w-full text-left border-white/10 focus:border-cyan-500 bg-white/5 hover:bg-white/10 focus:bg-white/5 rounded text-base p-3 pr-16"
+        <input className="w-full text-left border-white/10 focus:border-cyan-500 bg-white/5 hover:bg-white/10 focus:bg-white/5 rounded text-base p-3 pr-16 disabled:opacity-50"
           type="text"
           inputMode="decimal"
+          disabled={transTbc}
           onChange={handleAmountChange}
           value={amount}
           placeholder={t("depositForm.enterAmount")} />
 
-        <span className="absolute right-0 p-3 flex items-center text-teal-500 cursor-pointer" onClick={handleMax}>
+        <span className={`absolute right-0 p-3 flex items-center text-teal-500 ${transTbc ? "opacity-50" : "cursor-pointer"}`} onClick={handleMax}>
           {t("common.max")}
         </span>
 

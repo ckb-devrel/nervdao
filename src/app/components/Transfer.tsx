@@ -133,7 +133,9 @@ const Transfer: React.FC = () => {
   };
 
   const handleMax = async () => {
-    if (!signer) return;
+    // The end of a send clears the amount, so the amount stays fixed until then rather than lose
+    // a draft typed meanwhile.
+    if (!signer || isSubmitting) return;
     if (!(await validateAddress())) return;
 
     try {
@@ -239,15 +241,16 @@ const Transfer: React.FC = () => {
         <div className="relative flex items-center">
           <input
             id="transfer-amount"
-            className="w-full text-left border-white/10 focus:border-cyan-500 bg-white/5 hover:bg-white/10 focus:bg-white/5 rounded text-base p-3 pr-20"
+            className="w-full text-left border-white/10 focus:border-cyan-500 bg-white/5 hover:bg-white/10 focus:bg-white/5 rounded text-base p-3 pr-20 disabled:opacity-50"
             type="text"
             inputMode="decimal"
+            disabled={isSubmitting}
             onChange={handleAmountChange}
             value={amount}
             placeholder={t("transferForm.enterAmount")}
           />
           <span
-            className="absolute right-0 p-3 flex items-center text-teal-500 cursor-pointer"
+            className={`absolute right-0 p-3 flex items-center text-teal-500 ${isSubmitting ? "opacity-50" : "cursor-pointer"}`}
             onClick={handleMax}
           >
             {t("common.max")}
