@@ -25,17 +25,20 @@ const Transfer: React.FC = () => {
   const [isPending, setIsPending] = useState(false);
   const [showMaxBalanceHint, setShowMaxBalanceHint] = useState(false);
 
-  // The wallet connected now: a balance read that finishes after a switch must not show the
-  // previous wallet's balance.
+  // The wallet connected now and the newest balance read: a read that finishes after a wallet
+  // switch, or after a newer read started, must not replace the balance shown. A send that
+  // confirms after a switch skips its read, so it cannot outdate the new wallet's read.
   const signerNow = useRef(signer);
   signerNow.current = signer;
+  const lastRead = useRef(0);
 
   const refreshBalance = useCallback(async () => {
-    if (!signer) return;
+    if (!signer || signerNow.current !== signer) return;
+    const read = ++lastRead.current;
     const next = await signer
       .getBalance()
       .then((balance) => ccc.fixedPointToString(balance), () => "-");
-    if (signerNow.current === signer) setBalance(next);
+    if (signerNow.current === signer && lastRead.current === read) setBalance(next);
   }, [signer]);
 
   useEffect(() => {
