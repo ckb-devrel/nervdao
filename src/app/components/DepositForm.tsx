@@ -129,9 +129,7 @@ const DepositForm: React.FC = () => {
   const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = sanitizeNumericInput(e.target.value);
 
-    const amountValue = parseFloat(value);
-
-    if (amountValue > parseFloat(balance)) {
+    if (balance !== "-" && ccc.fixedPointFrom(value) > ccc.fixedPointFrom(balance)) {
       handleMax();
       return;
     }
