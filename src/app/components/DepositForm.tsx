@@ -111,7 +111,12 @@ const DepositForm: React.FC = () => {
       showNotification("success", withTx("notifications.committed", txHash));
       setAmount("");
       setShowMaxBalanceHint(false);
-      setBalance(ccc.fixedPointToString(await signer.getBalance()));
+      // Not awaited: the deposit is already confirmed, so a failed or slow balance read must neither
+      // report it as failed nor keep the form in progress.
+      signer
+        .getBalance()
+        .then((balance) => setBalance(ccc.fixedPointToString(balance)))
+        .catch(() => setBalance("-"));
     } catch (error) {
       // CCC stops waiting after a minute, while the sent transaction may still confirm. Clearing the
       // amount keeps a retry, which would build on the first send's change and send twice, from

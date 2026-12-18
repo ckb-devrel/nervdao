@@ -178,7 +178,9 @@ const Transfer: React.FC = () => {
       setAmount("");
       setTransactionFee("-");
       setShowMaxBalanceHint(false);
-      await refreshBalance();
+      // Not awaited: the transfer is already confirmed, so a failed or slow balance read must neither
+      // report it as failed nor keep the form in progress.
+      refreshBalance().catch(() => setBalance("-"));
     } catch (error) {
       // CCC stops waiting after a minute, while the sent transaction may still confirm. Clearing the
       // amount keeps a retry, which would build on the first send's change and send twice, from
