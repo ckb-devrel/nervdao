@@ -7,7 +7,8 @@ import { formatBalance, groupDigits, truncateAddress } from "@/utils/stringUtils
 import { useDaoDeposits, useDaoRedeems } from "@/hooks/DaoCollect";
 import SkeletonLoader from "./SkeletonLoader";
 import { User } from "lucide-react";
-import { getUserUdtCapacityBySigner } from "@/cores/queries";
+import { useQuery } from "@tanstack/react-query";
+import { ickbStateOptions } from "@/cores/ickb";
 import { useTranslation } from "react-i18next";
 
 const DashboardProfile: React.FC<{
@@ -15,9 +16,11 @@ const DashboardProfile: React.FC<{
 }> = ({ setCurrentPage }) => {
   const { t } = useTranslation();
   const [balance, setBalance] = useState<string>("");
-  const [ickbBbalance, setIckbBbalance] = useState<string>("");
   const [address, setAddress] = useState<string>("");
-  const [apy, setApy] = useState("-");
+  // The iCKB state's APY, as beside the iCKB title: iCKB earns exactly the DAO compensation, and a
+  // 7-day average would differ in the second decimal. Watched without fetching: AppLayout reads it.
+  const { data: ickbState } = useQuery({ ...ickbStateOptions(ccc.useSigner()), enabled: false });
+  const apy = ickbState ? `~${ickbState.apyPercent.toFixed(2)}%` : "-";
   const [isLoadingBalance, setIsLoadingBalance] = useState(true);
   const {
     profitSum: depositProfit,
@@ -37,42 +40,14 @@ const DashboardProfile: React.FC<{
       return;
     }
     (async () => {
-      let ickb = BigInt(0)
-       ickb = await getUserUdtCapacityBySigner(signer);
-      setIckbBbalance(ccc.fixedPointToString(ickb))
-    })();
-    (async () => {
       const addr = await signer.getRecommendedAddress();
       setAddress(addr);
     })();
 
     const refresh = async () => {
       try {
-        const bal = await signer.getBalance();
-        const tip = await signer.client.getTipHeader();
-        // 75600 blocks equals about 7 days
-        const past = await signer.client.getHeaderByNumber(
-          ccc.numMax(tip.number - ccc.numFrom("75600"), 1)
-        );
-        if (past) {
-          setBalance(ccc.fixedPointToString(bal));
-          const times =
-            (ccc.numFrom(365 * 24 * 60 * 60 * 1000) * ccc.fixedPointFrom(1)) /
-            (tip.timestamp - past.timestamp);
-          setApy(
-            `~${ccc.fixedPointToString(
-              ((tip.dao.ar - past.dao.ar) *
-                ccc.numFrom(100) *
-                ccc.fixedPointFrom(1) *
-                times) /
-              past.dao.ar /
-              ccc.fixedPointFrom(1) /
-              ccc.fixedPointFrom(1, 6),
-              2
-            )}%`
-          );
-        }
-      } catch (error) {
+        setBalance(ccc.fixedPointToString(await signer.getBalance()));
+      } catch {
       } finally {
         setIsLoadingBalance(false);
       }
@@ -197,28 +172,6 @@ const DashboardProfile: React.FC<{
           <span>{apy}</span>
         </div>
       </div>
-      <div
-        className="bg-gray-800 relative rounded-lg p-3 mb-2 cursor-pointer"
-        onClick={() => setCurrentPage("ickb")}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            setCurrentPage("ickb");
-          }
-        }}
-      >
-          <div className="flex justify-between items-center">
-            <span className="font-work-sans text-gray-400">{t("dashboardProfile.ickbBalance")}</span>
-          </div>
-          <div className="flex justify-between items-center mt-1">
-            <span className="font-play text-white text-lg font-bold">
-              {groupDigits(ccc.fixedPointToString(ickbBbalance, 8))} CKB
-            </span>
-          </div>
-          
-        </div>
     </div>
   );
 };

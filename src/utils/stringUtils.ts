@@ -1,7 +1,3 @@
-import {
-  CKB,
-  
-} from "@ickb/lumos-utils";
 export function truncateString(str: string, frontChars: number, endChars: number): string {
   if (str.length <= frontChars + endChars) {
     return str;
@@ -26,9 +22,6 @@ export function groupDigits(text: string): string {
   // Only up to the dot: the same lookahead over the decimals would group them too.
   return text.replace(/^[^.]*/, (whole) => whole.replace(/\B(?=(\d{3})+$)/g, ","));
 }
-export function toText(n: bigint) {
-  return String(n / CKB) + String(Number(n % CKB) / Number(CKB)).slice(1);
-}
 
 /**
  * Sanitizes the text of an amount field: digits and the first dot stay, leading zeros go but a zero
@@ -42,11 +35,4 @@ export function sanitizeNumericInput(raw: string): string {
     return digits;
   }
   return `${digits === "" ? "0" : digits}.${decimals.join("").slice(0, 8)}`;
-}
-
-export function toBigInt(text: string) {
-  const [decimal, ...fractionals] = text.split(".");
-  return BigInt(
-    (decimal ?? "0") + ((fractionals ?? []).join("") + "00000000").slice(0, 8),
-  );
 }

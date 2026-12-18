@@ -12,10 +12,7 @@
   },
   "dependencies": {
     "@ckb-ccc/connector-react": "2.3.1",
-    "@ckb-lumos/base": "^0.23.0",
-    "@ckb-lumos/lumos": "^0.23.0",
-    "@ickb/lumos-utils": "1.4.2",
-    "@ickb/v1-core": "1.4.2",
+    "@ickb/sdk": "9003.0.0",
     "@tanstack/react-query": "^5.101.4",
     "framer-motion": "^15.0.2",
     "i18next": "^27.1.1",
@@ -25,8 +22,6 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-i18next": "^18.0.3",
-    "react-loader-spinner": "^8.0.2",
-    "react-spinners": "^0.17.0",
     "react-tooltip": "^6.0.8",
     "styled-components": "^6.5.2",
     "tailwindcss-pseudo-elements": "^2.0.0"

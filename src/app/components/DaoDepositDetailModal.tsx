@@ -6,6 +6,7 @@ import { ccc } from "@ckb-ccc/connector-react";
 import React, { useEffect, useState } from "react";
 import CircularProgress from "./CircularProgress";
 import { useTranslation } from "react-i18next";
+import { refreshIckb } from "@/cores/ickb";
 import { ButtonLoadingContent } from "./ButtonLoadingContent";
 
 interface DaoDetailModalProps {
@@ -96,6 +97,7 @@ export function DaoDepositDetailModal({
       );
     } finally {
       if (progressId) removeNotification(progressId);
+      if (progressId) refreshIckb();
       setIsSubmitting(false);
       setIsPending(false);
     }
