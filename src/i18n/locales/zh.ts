@@ -1,6 +1,5 @@
 const zh = {
   common: {
-    connectWallet: "连接钱包",
     dashboard: "资产概览",
     deposit: "存款",
     transfer: "转账",
@@ -14,9 +13,6 @@ const zh = {
   connectWalletPage: {
     subtitle: "兼容主流钱包的 Nervos DAO 一站式门户",
     connectBtn: "连接钱包",
-  },
-  title: {
-    manageHoldings: "管理 Nervos DAO 持仓",
   },
   dashboardProfile: {
     balance: "可用余额",
@@ -117,7 +113,6 @@ const zh = {
     recipientRequired: "请输入接收地址",
     invalidAddress: "请输入当前网络的有效地址",
     amountRequired: "请输入转账金额",
-    insufficientBalance: "CKB 余额不足",
     insufficientBalanceWithFee: "CKB 余额不足，需额外预留交易手续费",
     minimumAmount: "该地址的最小转账金额为 {{amount}} CKB",
     walletUnavailable: "钱包当前不可用",
@@ -249,8 +244,6 @@ const zh = {
     errorNothingToConvert: "无需兑换",
   },
   notifications: {
-    invalidRedeem: "未知错误，无效的赎回",
-    invalidWithdraw: "未知错误，无效的提取",
     missingDepositBlockInfo: "缺少存款交易区块信息",
     missingRedeemTransaction: "未找到赎回交易",
     missingRedeemBlockHash: "缺少赎回交易区块哈希",

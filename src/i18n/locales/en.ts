@@ -1,6 +1,5 @@
 const en = {
   common: {
-    connectWallet: "Connect Wallet",
     dashboard: "Dashboard",
     deposit: "Deposit",
     transfer: "Transfer",
@@ -14,9 +13,6 @@ const en = {
   connectWalletPage: {
     subtitle: "A Universal Wallet-Interfaced Nervos DAO Portal",
     connectBtn: "Connect Wallet",
-  },
-  title: {
-    manageHoldings: "Manage Holdings in Nervos DAO",
   },
   dashboardProfile: {
     balance: "Balance",
@@ -117,7 +113,6 @@ const en = {
     recipientRequired: "Enter a recipient address",
     invalidAddress: "Enter a valid address for the current network",
     amountRequired: "Enter an amount",
-    insufficientBalance: "Insufficient CKB balance",
     insufficientBalanceWithFee: "Insufficient CKB balance after including the transaction fee",
     minimumAmount: "The minimum amount for this address is {{amount}} CKB",
     walletUnavailable: "Wallet is unavailable",
@@ -249,8 +244,6 @@ const en = {
     errorNothingToConvert: "Nothing to convert",
   },
   notifications: {
-    invalidRedeem: "Unknown error, invalid redeem",
-    invalidWithdraw: "Unknown error, invalid withdraw",
     missingDepositBlockInfo: "Missing deposit transaction block information",
     missingRedeemTransaction: "Redeem transaction not found",
     missingRedeemBlockHash: "Missing redeem transaction block hash",

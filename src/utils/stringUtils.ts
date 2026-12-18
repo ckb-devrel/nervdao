@@ -43,10 +43,3 @@ export function sanitizeNumericInput(raw: string): string {
   }
   return `${digits === "" ? "0" : digits}.${decimals.join("").slice(0, 8)}`;
 }
-
-export function toBigInt(text: string) {
-  const [decimal, ...fractionals] = text.split(".");
-  return BigInt(
-    (decimal ?? "0") + ((fractionals ?? []).join("") + "00000000").slice(0, 8),
-  );
-}
