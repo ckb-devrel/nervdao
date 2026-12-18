@@ -1,59 +1,30 @@
 'use client'
-import React, { useEffect, useState } from "react";
+import React from "react";
 import IckbForm from "./IckbForm";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Tooltip } from "react-tooltip";
-import { setupWalletConfig, WalletConfig } from "@/cores/config";
-import { ccc } from "@ckb-ccc/connector-react";
-import { MutatingDots } from "react-loader-spinner";
+import { IckbFormSkeleton } from "./IckbSkeleton";
+import { useTranslation } from "react-i18next";
+import { useIckbState } from "@/cores/ickb";
+import { IckbStats } from "./IckbTitle";
 
 const Ickb: React.FC = () => {
-  const [walletConfig, setWalletConfig] = useState<WalletConfig>();
-  const [queryClient] = useState(() => new QueryClient())
-  const signer = ccc.useSigner()
-  useEffect(() => {
-    if (!signer || !queryClient) return;
-    (async () => {
-      const walletConfig = await setupWalletConfig(signer, queryClient)
-      setWalletConfig(walletConfig)
-    })();
-  }, [signer]);
+  const { data: state, isError } = useIckbState(true);
+  const { t } = useTranslation();
   return (
-    <QueryClientProvider client={queryClient}>
-
-      <div className="flex flex-col flex-grow lg:flex-row lg:items-stretch gap-6">
-
-        {walletConfig ? <IckbForm walletConfig={walletConfig} /> : <div className="h-full w-full flex  items-center justify-center">
-          <MutatingDots
-            visible={true}
-            height="120"
-            color="rgba(71,255,246,1)"
-            secondaryColor="rgba(71,255,246,0.8)"
-
-            width="120"
-            ariaLabel="fidget-spinner-loading"
-            wrapperStyle={{}}
-            wrapperClass="fidget-spinner-wrapper"
-          />
+    <>
+      {state ? <IckbStats state={state} className="flex flex-col sm:flex-row lg:hidden -mt-1 mb-4" /> : !isError && (
+        <div className="flex flex-col sm:flex-row lg:hidden -mt-1 mb-4 gap-x-4 gap-y-1 animate-pulse">
+          <div className="my-1 h-5 w-40 rounded bg-gray-800" />
+          <div className="my-1 h-5 w-24 rounded bg-gray-800" />
         </div>
-        }
-
+      )}
+      <div className="flex flex-col flex-grow lg:flex-row lg:items-stretch gap-6 2xl:grid 2xl:grid-cols-3 2xl:items-start">
+        {state ? <IckbForm state={state} /> : isError ? (
+          <div className="h-full w-full flex items-center justify-center">
+            <p className="text-gray-400">{t("ickbForm.stateError")}</p>
+          </div>
+        ) : <IckbFormSkeleton />}
       </div>
-      <Tooltip id="my-tooltip" />
-      <Tooltip id="order-tooltip"
-        openOnClick
-        place={"bottom"}
-        style={{
-          color: "#fff",
-          borderRadius: '8px',
-          borderWidth: '1px',
-          borderColor: '#FFFFFF33',
-          pointerEvents: 'inherit',
-          boxShadow: ' 0px 4px 6px -2px #88888814,0px 10px 15px -3px #8888881F',
-        }} />
-      
-
-    </QueryClientProvider>
+    </>
   )
 }
 

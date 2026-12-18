@@ -1,6 +1,5 @@
 'use client'
 import { ExternalLink } from "lucide-react";
-import React from "react";
 
 import styled from 'styled-components';
 const Info = styled.div`
@@ -75,7 +74,7 @@ export function IckbInfo(props: IckbInfoProps) {
                 <li><strong>{props.fasterWithdrawals}</strong>{props.fasterWithdrawalsDesc}</li>
                 <li><strong>{props.greaterLiquidity}</strong>{props.greaterLiquidityDesc}</li>
             </ul>
-            <a href="https://ickb.org/" target="_blank">{props.learnMore} <ExternalLink size={16} /></a>
+            <a href="https://github.com/ickb/whitepaper#how-ickb-works" target="_blank">{props.learnMore} <ExternalLink size={16} /></a>
             
         </Info>
 

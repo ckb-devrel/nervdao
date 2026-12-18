@@ -1,18 +1,9 @@
 'use client'
 import {  Lightbulb } from "lucide-react";
-import React from "react";
 
 import styled from 'styled-components';
 const Info = styled.div`
     width:480px;
-    padding:0 16px
-    h4{
-        font-size:18px;
-        font-weight:700;
-        color:#fff;
-        margin:10px 0;
-        line-height:22px;
-    }
     p{
         font-weight:400;
         line-height:20px;
@@ -31,26 +22,23 @@ const Info = styled.div`
     li{
         padding:5px 0
     }
-    li.first::marker{
-        background:#FFCC00!important;
-
+    /* NervDAO's config redefines purple, which leaves no CSS variable. */
+    li.none::marker, li.none strong{
+        /* purple-300: the badge's 400 measured 4.47:1 here, under WCAG AA's 4.5. */
+        color: #aa95ff;
     }
-    li.first strong{
-        color:#FFCC00!important
+    li.some::marker, li.all::marker, li.all strong{
+        color: var(--color-emerald-400);
     }
-    li.second::marker {
-        color: #3CFF97;
+    li.some strong{
+        background-image: linear-gradient(90deg, #aa95ff, var(--color-emerald-400));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
     }
-     li.second strong{
-        color: #3CFF97;
-    }
-    a{
-        display:flex;
-        color:  #00FAED;
-        padding:10px 0;
-        margin-top:10px;
-        font-size:16px;
-        align-items:center
+    /* NervDAO's configured cyan-400. */
+    li.way::marker, li.way strong{
+        color: #47fff6;
     }
     .tips{
         border:1px solid #3CFF97;
@@ -69,20 +57,16 @@ const Info = styled.div`
     }
     @media (max-width: 640px) {
         width:100%;
-        padding:0
     }
         
 `;
 
 interface IckbOrderInfoProps {
-    whatAreActiveOrders: string;
+    title: string;
     desc: string;
-    pendingOrders: string;
-    pendingOrdersDesc: string;
-    completedOrders: string;
-    completedOrdersDesc: string;
-    tip: string;
-    tipDesc: string;
+    states?: { state: "none" | "some" | "all" | "way"; label: string; desc: string }[];
+    tip?: string;
+    tipDesc?: string;
 }
 
 export function IckbOrderInfo(props: IckbOrderInfoProps) {
@@ -90,16 +74,21 @@ export function IckbOrderInfo(props: IckbOrderInfoProps) {
 
 
         <Info >
-            <h4>{props.whatAreActiveOrders}</h4>
+            <h4>{props.title}</h4>
             <p>{props.desc}</p>
-            <ul>
-                <li className="first"><strong>{props.pendingOrders}</strong>{props.pendingOrdersDesc}</li>
-                <li className="second"><strong>{props.completedOrders}</strong>{props.completedOrdersDesc}</li>
-            </ul>
-            <div className="tips">
-                <h5><Lightbulb size={18} /> {props.tip}</h5>
-                <p>{props.tipDesc}</p>
-            </div>
+            {props.states && (
+                <ul>
+                    {props.states.map(({ state, label, desc }) => (
+                        <li key={label} className={state}><strong>{label}</strong>{desc}</li>
+                    ))}
+                </ul>
+            )}
+            {props.tipDesc && (
+                <div className="tips">
+                    <h5><Lightbulb size={18} /> {props.tip}</h5>
+                    <p>{props.tipDesc}</p>
+                </div>
+            )}
 
         </Info>
 

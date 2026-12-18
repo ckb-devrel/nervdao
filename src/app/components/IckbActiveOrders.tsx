@@ -1,163 +1,85 @@
-import { WalletConfig } from "@/cores/config";
-import React, { useEffect, useState } from "react";
-import { IckbOrderItem } from "./IckbOrderItem";
-import { IckbDateType } from "@/cores/utils";
-import { IckbRecepitsItems } from "./IckbRecepitsItems";
+import React from "react";
 import { ccc } from "@ckb-ccc/connector-react";
-import { useNotification } from "@/context/NotificationProvider";
-import ReactDOMServer from "react-dom/server";
-import { Info } from "lucide-react";
+import { ickb } from "@ickb/sdk";
+import { IckbOngoingCard } from "./IckbConversionCards";
+import { failureLabel, useConversionPreview, useConvert } from "@/hooks/IckbTransaction";
 import IckbOrderInfo from "./IckbOrderInfo";
-import { IckbModal } from "./IckbModal";
 import { useTranslation } from "react-i18next";
-import { formatError } from "@/utils/errorUtils";
+import { exactText, figureText } from "@/cores/ickbFigures";
+import { IckbStep } from "./IckbStep";
+import { IckbUnit } from "./IckbUnit";
 import { ButtonLoadingContent } from "./ButtonLoadingContent";
 
-const IckbActiveOrders: React.FC<{ walletConfig: WalletConfig, ickbData: IckbDateType, onUpdate: VoidFunction }> = ({ walletConfig, ickbData, onUpdate }) => {
-    const signerCcc = ccc.useSigner();
+const IckbActiveOrders: React.FC<{
+    state: ickb.State;
+    preview: ReturnType<typeof useConversionPreview>;
+}> = ({ state, preview: { shown, locked, lockedLabel } }) => {
     const { t } = useTranslation();
-    const [meltTBC, setMeltTBC] = useState<boolean>(false);
-    const [canMelt, setCanMelt] = useState<boolean>(false);
-    const { showNotification, removeNotification } = useNotification();
-    const [infoOpen, setInfoOpen] = useState(false);
+    const convert = useConvert();
+    const built = shown?.built;
+    const collect = () => built?.ok && convert(built);
+    const noFigure = shown ? "-" : "...";
+    const buttonText = locked ? (
+        <ButtonLoadingContent>{t(lockedLabel)}</ButtonLoadingContent>
+    ) : (
+        failureLabel(t, shown, "ckb-to-ickb") ?? t("ickbActiveOrders.collect")
+    );
+    const title = t("ickbOrderInfo.title");
+    const info = IckbOrderInfo({
+        title,
+        desc: t("ickbOrderInfo.desc"),
+        states: (["none", "some", "all"] as const).map((state) => ({
+            state,
+            label: t("ickbOrderInfo.stateLabel", { state: t(`ickbOrderItem.${state}`) }),
+            desc: t(`ickbOrderInfo.${state}`),
+        })),
+        tip: t("ickbOrderInfo.tip"),
+        tipDesc: t("ickbOrderInfo.tipDesc"),
+    });
 
-    const handleMelt = async () => {
-        const txMelt = ickbData?.txBuilder("melt", BigInt(0));
-        if (!txMelt || !signerCcc || meltTBC) {
-            return
-        }
-        setMeltTBC(true)
-        let progressId: string | undefined;
-        try {
-            const cccTx = ccc.Transaction.fromLumosSkeleton(txMelt.tx);
-            const txHash = await signerCcc.sendTransaction(cccTx);
-            progressId = showNotification("progress", t("ickbActiveOrders.meltInProgress"));
-
-            await signerCcc.client.waitTransaction(txHash, 0, 60000)
-
-            onUpdate()
-            // setMeltTBC(false)
-            showNotification("success", t("ickbActiveOrders.meltSuccess", { hash: txHash }));
-        } catch (error) {
-            showNotification("error", formatError(error));
-
-        } finally {
-            if (progressId) removeNotification(progressId)
-            setMeltTBC(false)
-
-        }
-    }
-
-    useEffect(() => {
-        if (!ickbData) return;
-        let canMelt = false
-        if (ickbData.myOrders.length > 0) {
-            ickbData.myOrders.map(item => {
-                if (item.info.absTotal === item.info.absProgress) {
-                    canMelt = true;
-                } else {
-                    canMelt = false
-                }
-            })
-        }
-        setCanMelt(canMelt)
-
-    }, [ickbData, meltTBC]);
     return (
-        <>
-            <div className="bg-gray-900 rounded-lg p-4 flex flex-col mb-4 flex-grow">
-                <h3 className="text-xl font-play font-bold mb-4 flex items-center justify-between pr-4">
-                    <span className="flex items-center">{t("ickbActiveOrders.activeOrders")}
-                    <a
-                        className="hidden sm:flex"
-                        data-tooltip-id="order-tooltip"
-                        data-tooltip-html={ReactDOMServer.renderToStaticMarkup(IckbOrderInfo({ whatAreActiveOrders: t("ickbOrderInfo.whatAreActiveOrders"), desc: t("ickbOrderInfo.desc"), pendingOrders: t("ickbOrderInfo.pendingOrders"), pendingOrdersDesc: t("ickbOrderInfo.pendingOrdersDesc"), completedOrders: t("ickbOrderInfo.completedOrders"), completedOrdersDesc: t("ickbOrderInfo.completedOrdersDesc"), tip: t("ickbOrderInfo.tip"), tipDesc: t("ickbOrderInfo.tipDesc") }))}
-                    >
-                        <Info className="w-5 h-5 cursor-pointer ml-1 inline-block" />
-                    </a>
-                    <a
-                        className="flex sm:hidden"
-                        onClick={()=>{setInfoOpen(true)}}
-                    >
-                        <Info className="w-5 h-5 cursor-pointer ml-1 inline-block" />
-                    </a>
-                    </span>
-                    {canMelt &&
-                        <button
-                            className="ml-2 hidden h-[36px] w-[123px] items-center justify-center rounded-lg bg-melt-gradient font-bold text-body-2 text-gray-800 transition duration-200 hover:bg-melt-gradient-hover disabled:melt-disabled-gradient disabled:hover:bg-btn-gradient sm:flex"
-
-                            onClick={() => handleMelt()}
-                            disabled={meltTBC}
-                        >
-                            {meltTBC ? (
-                                <ButtonLoadingContent size={12}>
-                                    {t("ickbActiveOrders.extract")}
-                                </ButtonLoadingContent>
-                            ) : t("ickbActiveOrders.extract")}
-                        </button>}
-                </h3>
-                <div className="pb-2  grid lg:grid-cols-2 gap-2">
-                    {(ickbData && ickbData.myOrders.length) ?
-                        <>
-                            {ickbData.myOrders.map((item, index) => {
-                                const multiplier = item.info.isCkb2Udt ? item.info.ckbToUdt.ckbMultiplier : item.info.udtToCkb.udtMultiplier;
-                                return (
-                                    <IckbOrderItem
-                                        walletConfig={walletConfig}
-                                        key={index}
-                                        item={
-                                            {
-                                                total: item.info.absTotal / multiplier,
-                                                progress: item.info.absProgress / multiplier,
-                                                blockNumber: item.master.blockNumber,
-                                                isCkb2Udt: item.info.isCkb2Udt,
-                                            }
-                                        }
-                                    />
-
-                                )
-                            })}  
-                        </> : t("ickbActiveOrders.noActiveOrders")
-                    }
-               
+        <div className="bg-gray-900 rounded-lg p-4 flex flex-col">
+            <IckbStep n={2} info={{ label: title, content: info }} dot={state.hasCollectable} className="mb-4" />
+            {state.positions.length > 0 ?
+                <div className="grid gap-2">
+                    {state.positions.map((position) => (
+                        <IckbOngoingCard key={`${position.txHash}/${position.direction}`} position={position} />
+                    ))}
                 </div>
-                {(ickbData && ickbData.myReceipts.length) ?
-                    <div className="border-t border-white/20 py-2">
-                        {ickbData.myReceipts.map((item, index) => {
-                            return (
-                                <IckbRecepitsItems
-                                    walletConfig={walletConfig}
-                                    key={index}
-                                    item={
-                                        {
-                                            ickbAmount: item.ickbAmount,
-                                            ckbAmount: item.ckbAmount,
-                                            blockNumber: item.receiptCell.blockNumber
-                                        }
-                                    }
-                                />
-                            )
-                        })}
-                    </div>
-                    : <></>}
-                    {canMelt &&
-
-                        <button
-                            className="flex h-[44px] w-full items-center justify-center rounded-lg bg-melt-gradient font-bold text-body-2 text-gray-800 transition duration-200 hover:bg-melt-gradient-hover disabled:melt-disabled-gradient disabled:hover:bg-btn-gradient sm:ml-2 sm:hidden"
-                            onClick={() => handleMelt()}
-                            disabled={meltTBC}
-                        >
-                            {meltTBC ? (
-                                <ButtonLoadingContent size={12}>
-                                    {t("ickbActiveOrders.meltAll")}
-                                </ButtonLoadingContent>
-                            ) : t("ickbActiveOrders.meltAll")}
-                        </button>}
+                : <div className="flex items-center justify-center bg-gray-800 rounded-lg p-4">
+                    <p className="text-gray-400">{t("ickbActiveOrders.noActiveOrders")}</p>
+                </div>
+            }
+            <p className="pt-4 pb-3 text-center">
+                <span className="block text-gray-400">{t("ickbOrderItem.all")}</span>
+                <span className="inline-grid grid-cols-[auto_auto] items-baseline gap-x-3 text-3xl max-[389px]:text-2xl font-bold font-play tabular-nums">
+                    {([["CKB", state.ckbCollectable], ["iCKB", state.ickbCollectable]] as const).map(([unit, amount]) => {
+                        const dim = amount === ccc.Zero ? "text-gray-500" : "";
+                        return (
+                            <React.Fragment key={unit}>
+                                <span className={`text-right ${dim}`}>{figureText(amount)}</span>
+                                <IckbUnit unit={unit} className={`justify-self-start ${dim}`} />
+                            </React.Fragment>
+                        );
+                    })}
+                </span>
+            </p>
+            <button
+                className="flex h-12 w-full items-center justify-center rounded-lg bg-btn-gradient font-bold text-body-2 text-gray-800 transition duration-200 hover:bg-btn-gradient-hover disabled:opacity-50 disabled:hover:bg-btn-gradient"
+                onClick={collect}
+                disabled={locked || !built?.ok}
+            >
+                {buttonText}
+            </button>
+            <div className="mt-4 space-y-2 sm:px-2">
+                <div className="flex justify-between">
+                    <span>{t("ickbTxInfo.networkFee")}</span>
+                    <span className="whitespace-nowrap tabular-nums">
+                        {built?.ok ? `${exactText(built.networkFee)} CKB` : noFigure}
+                    </span>
+                </div>
             </div>
-            {infoOpen&& <IckbModal isOpen={infoOpen} onClose={()=>setInfoOpen(false)} infos={IckbOrderInfo({ whatAreActiveOrders: t("ickbOrderInfo.whatAreActiveOrders"), desc: t("ickbOrderInfo.desc"), pendingOrders: t("ickbOrderInfo.pendingOrders"), pendingOrdersDesc: t("ickbOrderInfo.pendingOrdersDesc"), completedOrders: t("ickbOrderInfo.completedOrders"), completedOrdersDesc: t("ickbOrderInfo.completedOrdersDesc"), tip: t("ickbOrderInfo.tip"), tipDesc: t("ickbOrderInfo.tipDesc") })} />}
-             
-
-        </>
+        </div>
     )
 }
 export default IckbActiveOrders;
