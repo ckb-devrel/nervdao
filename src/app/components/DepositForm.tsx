@@ -66,6 +66,7 @@ const DepositForm: React.FC = () => {
     setTransTbc(true);
     setDepositPending(false);
     let progressId: string | undefined;
+    let txHash: string | undefined;
 
     try {
       const { script: lock } = await signer.getRecommendedAddressObj();
@@ -98,7 +99,7 @@ const DepositForm: React.FC = () => {
       tx.outputs[0].capacity = ccc.fixedPointFrom(amount);
       await tx.completeInputsByCapacity(signer);
       await tx.completeFeeBy(signer);
-      const txHash = await signer
+      txHash = await signer
         .sendTransaction(tx)
         .catch(clearCacheOnUnknownInput(signer.client));
       progressId = showNotification(
@@ -109,10 +110,19 @@ const DepositForm: React.FC = () => {
       await signer.client.waitTransaction(txHash);
       showNotification("success", withTx("notifications.committed", txHash));
     } catch (error) {
-      showNotification(
-        "error",
-        formatError(error)
-      );
+      // CCC stops waiting after a minute, while the sent transaction may still confirm. Clearing the
+      // amount keeps a retry, which would build on the first send's change and send twice, from
+      // being one click away.
+      if (txHash && error instanceof ccc.ErrorClientWaitTransactionTimeout) {
+        showNotification("warning", withTx("notifications.stillPending", txHash));
+        setAmount("");
+        setShowMaxBalanceHint(false);
+      } else {
+        showNotification(
+          "error",
+          formatError(error)
+        );
+      }
     } finally {
       if (progressId) removeNotification(progressId);
       setTransTbc(false);

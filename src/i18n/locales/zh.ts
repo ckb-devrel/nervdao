@@ -256,6 +256,7 @@ const zh = {
     minimalDepositAmount: "最小存款金额为 {{amount}} CKB",
     pendingTransaction: "交易 <tx>{{hash}}</tx> 已发送，等待确认……",
     committed: "交易 <tx>{{hash}}</tx> 已确认。",
+    stillPending: "交易 <tx>{{hash}}</tx> 仍在确认中，请在浏览器中查看。",
   },
 };
 

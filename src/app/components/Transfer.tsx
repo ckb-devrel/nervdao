@@ -162,9 +162,10 @@ const Transfer: React.FC = () => {
 
     setIsSubmitting(true);
     let progressId: string | undefined;
+    let txHash: string | undefined;
     try {
       const tx = await buildTransaction();
-      const txHash = await signer
+      txHash = await signer
         .sendTransaction(tx)
         .catch(clearCacheOnUnknownInput(signer.client));
       progressId = showNotification(
@@ -179,7 +180,16 @@ const Transfer: React.FC = () => {
       setShowMaxBalanceHint(false);
       await refreshBalance();
     } catch (error) {
-      showNotification("error", formatError(error));
+      // CCC stops waiting after a minute, while the sent transaction may still confirm. Clearing the
+      // amount keeps a retry, which would build on the first send's change and send twice, from
+      // being one click away.
+      if (txHash && error instanceof ccc.ErrorClientWaitTransactionTimeout) {
+        showNotification("warning", withTx("notifications.stillPending", txHash));
+        setAmount("");
+        setShowMaxBalanceHint(false);
+      } else {
+        showNotification("error", formatError(error));
+      }
     } finally {
       if (progressId) removeNotification(progressId);
       setIsSubmitting(false);

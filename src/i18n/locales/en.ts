@@ -256,6 +256,7 @@ const en = {
     minimalDepositAmount: "Minimal deposit amount is {{amount}}",
     pendingTransaction: "Transaction <tx>{{hash}}</tx> sent. Waiting for confirmation...",
     committed: "Transaction <tx>{{hash}}</tx> confirmed.",
+    stillPending: "Transaction <tx>{{hash}}</tx> still confirming. Check it on the explorer.",
   },
 };
 
