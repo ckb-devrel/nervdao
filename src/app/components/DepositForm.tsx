@@ -1,4 +1,4 @@
-import React, { useEffect, useState  } from "react";
+import React, { useEffect, useRef, useState  } from "react";
 import { ccc } from "@ckb-ccc/connector-react";
 import { useNotification } from "@/context/NotificationProvider";
 import { useTranslation } from "react-i18next";
@@ -15,6 +15,10 @@ const DepositForm: React.FC = () => {
   const [depositPending, setDepositPending] = useState<boolean>(false);
   const [showMaxBalanceHint, setShowMaxBalanceHint] = useState<boolean>(false);
   const signer = ccc.useSigner();
+  // The wallet connected now: the balance read after a send must not show the previous
+  // wallet's balance once the wallet has switched.
+  const signerNow = useRef(signer);
+  signerNow.current = signer;
   const { showNotification, removeNotification } = useNotification();
   const { withTx } = useGetExplorerLink();
   const { t } = useTranslation();
@@ -113,10 +117,12 @@ const DepositForm: React.FC = () => {
       setShowMaxBalanceHint(false);
       // Not awaited: the deposit is already confirmed, so a failed or slow balance read must neither
       // report it as failed nor keep the form in progress.
-      signer
+      void signer
         .getBalance()
-        .then((balance) => setBalance(ccc.fixedPointToString(balance)))
-        .catch(() => setBalance("-"));
+        .then((balance) => ccc.fixedPointToString(balance), () => "-")
+        .then((next) => {
+          if (signerNow.current === signer) setBalance(next);
+        });
     } catch (error) {
       // CCC stops waiting after a minute, while the sent transaction may still confirm. Clearing the
       // amount keeps a retry, which would build on the first send's change and send twice, from

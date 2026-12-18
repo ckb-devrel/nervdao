@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ccc } from "@ckb-ccc/connector-react";
 import { useTranslation } from "react-i18next";
 import { useNotification } from "@/context/NotificationProvider";
@@ -25,13 +25,21 @@ const Transfer: React.FC = () => {
   const [isPending, setIsPending] = useState(false);
   const [showMaxBalanceHint, setShowMaxBalanceHint] = useState(false);
 
+  // The wallet connected now: a balance read that finishes after a switch must not show the
+  // previous wallet's balance.
+  const signerNow = useRef(signer);
+  signerNow.current = signer;
+
   const refreshBalance = useCallback(async () => {
     if (!signer) return;
-    setBalance(ccc.fixedPointToString(await signer.getBalance()));
+    const next = await signer
+      .getBalance()
+      .then((balance) => ccc.fixedPointToString(balance), () => "-");
+    if (signerNow.current === signer) setBalance(next);
   }, [signer]);
 
   useEffect(() => {
-    refreshBalance().catch(() => setBalance("-"));
+    void refreshBalance();
   }, [refreshBalance]);
 
   const getRecipient = useCallback(async () => {
@@ -182,7 +190,7 @@ const Transfer: React.FC = () => {
       setShowMaxBalanceHint(false);
       // Not awaited: the transfer is already confirmed, so a failed or slow balance read must neither
       // report it as failed nor keep the form in progress.
-      refreshBalance().catch(() => setBalance("-"));
+      void refreshBalance();
     } catch (error) {
       // CCC stops waiting after a minute, while the sent transaction may still confirm. Clearing the
       // amount keeps a retry, which would build on the first send's change and send twice, from
