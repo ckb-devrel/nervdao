@@ -72,7 +72,7 @@ const DashboardProfile: React.FC<{
             )}%`
           );
         }
-      } catch (error) {
+      } catch {
       } finally {
         setIsLoadingBalance(false);
       }
