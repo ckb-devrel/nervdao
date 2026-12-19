@@ -41,7 +41,7 @@ export function DaoWithdrawDetailModal({
   dao,
   tip,
 }: DaoWithdrawDetailModalProps) {
-  const { index } = useGetExplorerLink();
+  const { index, withTx } = useGetExplorerLink();
   const signer = ccc.useSigner();
   const { t } = useTranslation();
 
@@ -99,6 +99,7 @@ export function DaoWithdrawDetailModal({
     setIsSubmitting(true);
     setIsPending(false);
     let progressId: string | undefined;
+    let result: string | undefined;
 
     try {
       const tx = ccc.Transaction.from({
@@ -131,21 +132,26 @@ export function DaoWithdrawDetailModal({
 
       await tx.completeInputsByCapacity(signer);
       await tx.completeFeeChangeToOutput(signer, 0);
-      const result = await signer
+      result = await signer
         .sendTransaction(tx)
         .catch(clearCacheOnUnknownInput(signer.client));
       progressId = showNotification(
         "progress",
-        t("notifications.pendingTransaction")
+        withTx("notifications.pendingTransaction", result)
       );
       setIsPending(true);
       await signer.client.waitTransaction(result);
-      showNotification("success", t("notifications.withdrawSuccess", { hash: result }));
+      showNotification("success", withTx("notifications.committed", result));
     } catch (error) {
-      showNotification(
-        "error",
-        formatError(error)
-      );
+      // CCC stops waiting after a minute, while the sent transaction may still confirm.
+      if (result && error instanceof ccc.ErrorClientWaitTransactionTimeout) {
+        showNotification("warning", withTx("notifications.stillPending", result));
+      } else {
+        showNotification(
+          "error",
+          formatError(error)
+        );
+      }
     } finally {
       if (progressId) removeNotification(progressId);
       setIsSubmitting(false);
@@ -158,6 +164,7 @@ export function DaoWithdrawDetailModal({
     dao,
     showNotification,
     removeNotification,
+    withTx,
     t,
   ]);
 

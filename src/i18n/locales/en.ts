@@ -121,7 +121,6 @@ const en = {
     insufficientBalanceWithFee: "Insufficient CKB balance after including the transaction fee",
     minimumAmount: "The minimum amount for this address is {{amount}} CKB",
     walletUnavailable: "Wallet is unavailable",
-    transferSuccess: "Transfer confirmed: {{hash}}",
   },
   depositFaq: {
     faq: "FAQ",
@@ -254,11 +253,10 @@ const en = {
     missingDepositBlockInfo: "Missing deposit transaction block information",
     missingRedeemTransaction: "Redeem transaction not found",
     missingRedeemBlockHash: "Missing redeem transaction block hash",
-    redeemSuccess: "Redeem Success: {{hash}}",
-    withdrawSuccess: "Withdraw Success: {{hash}}",
     minimalDepositAmount: "Minimal deposit amount is {{amount}}",
-    pendingTransaction: "Transaction sent, awaiting confirmation",
-    committed: "Transaction confirmed on-chain",
+    pendingTransaction: "Transaction <tx>{{hash}}</tx> sent. Waiting for confirmation...",
+    committed: "Transaction <tx>{{hash}}</tx> confirmed.",
+    stillPending: "Transaction <tx>{{hash}}</tx> still confirming. Check it on the explorer.",
   },
 };
 
