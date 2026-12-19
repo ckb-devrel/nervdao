@@ -62,9 +62,6 @@ importers:
       styled-components:
         specifier: ^6.5.2
         version: 6.7.0(css-to-react-native@3.2.0)(react-dom@19.3.1(react@19.3.1))(react-native@0.87.1(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
-      tailwindcss-pseudo-elements:
-        specifier: ^2.0.0
-        version: 2.0.0(tailwindcss@4.3.5)
     devDependencies:
       '@tailwindcss/postcss':
         specifier: 4.3.5
@@ -3496,11 +3493,6 @@ packages:
   supports-preserve-symlinks-flag@1.0.0:
     resolution: {integrity: sha512-ot0WnXS9fgdkgIcePe6RHNk1WA8+muPa6cSjeR3V8K27q9BB1rTE3R1p7Hv0z1ZyAc8s6Vvv8DIyWf681MAt0w==}
     engines: {node: '>= 0.4'}
-
-  tailwindcss-pseudo-elements@2.0.0:
-    resolution: {integrity: sha512-cbnF8Rg1tJjsgrUK1sLt/TNAea9zKNhWGTI5NtKxZ8WhYjHCMAGOjaHg+iql8UlXaW1U9jPeyJsGlQsLGrbomQ==}
-    peerDependencies:
-      tailwindcss: '>=1.0.0'
 
   tailwindcss@4.3.5:
     resolution: {integrity: sha512-FcQk9BuffmEHJP2G0XmB2SplU1aLTI7j07Kunk+U74Ny+XiWOtzXz9aujFZ/avntw1e2cOv/3PkgzflQ7gX2vQ==}
@@ -8206,10 +8198,6 @@ snapshots:
     optional: true
 
   supports-preserve-symlinks-flag@1.0.0: {}
-
-  tailwindcss-pseudo-elements@2.0.0(tailwindcss@4.3.5):
-    dependencies:
-      tailwindcss: 4.3.5
 
   tailwindcss@4.3.5: {}
 

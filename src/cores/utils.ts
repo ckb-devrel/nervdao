@@ -6,21 +6,15 @@
  */
 
 import { helpers } from "@ckb-lumos/lumos";
-import type { QueryClient } from "@tanstack/react-query";
 import {
     CKB,
     epochSinceCompare,
     I8Cell,
     isPopulated,
-    type ChainConfig,
     type I8Header,
 } from "@ickb/lumos-utils";
 import { parseEpoch, type EpochSinceValue } from "@ckb-lumos/base/lib/since";
 import { MyOrder } from "@ickb/v1-core";
-
-export interface RootConfig extends ChainConfig {
-    queryClient: QueryClient;
-}
 
 export type IckbDateType = {
     ickbDaoBalance: bigint;
@@ -63,58 +57,8 @@ export type RecentOrder = {
     txHash: string;
 }
 
-export function symbol2Direction(s: string) {
-    return s === "C";
-}
-
-export function direction2Symbol(d: boolean) {
-    return d ? "C" : "I";
-}
-
-export function sanitize(text: string) {
-    // Filter leading zeros
-    let i = 0;
-    for (; i < text.length; i++) {
-        const c = text[i];
-        if ("1" <= c && c <= "9" || c === ".") {
-            break;
-        }
-    }
-
-    //Filter decimal part
-    let dot = "";
-    const decimalChars: string[] = [];
-    for (; i < text.length; i++) {
-        const c = text[i];
-        if ("0" <= c && c <= "9") {
-            decimalChars.push(c);
-        } else if (c == ".") {
-            dot = ".";
-            break;
-        }
-    }
-
-    //Filter fractional part
-    const fractionalChars: string[] = [];
-    for (; i < text.length && fractionalChars.length < 8; i++) {
-        const c = text[i];
-        if ("0" <= c && c <= "9") {
-            fractionalChars.push(c);
-        }
-    }
-
-    return [decimalChars, [dot], fractionalChars].flat().join("");
-}
-
 export function toText(n: bigint) {
     return String(n / CKB) + String(Number(n % CKB) / Number(CKB)).slice(1);
-}
-
-export function toBigInt(text: string) {
-    const [decimal, ...fractionals] = text.split(".");
-    return BigInt(
-        (decimal ?? "0") + ((fractionals ?? []).join("") + "00000000").slice(0, 8),
-    );
 }
 
 export function maxWaitTime(ee: EpochSinceValue[], tipHeader: I8Header) {

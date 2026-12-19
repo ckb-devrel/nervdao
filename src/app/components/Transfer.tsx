@@ -134,7 +134,7 @@ const Transfer: React.FC = () => {
 
   const handleAmountChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = sanitizeNumericInput(event.target.value);
-    if (balance !== "-" && Number(value) >= Number(balance)) {
+    if (balance !== "-" && ccc.fixedPointFrom(value) >= ccc.fixedPointFrom(balance)) {
       setAmountError(t("transferForm.insufficientBalanceWithFee"));
     } else {
       setAmountError("");
