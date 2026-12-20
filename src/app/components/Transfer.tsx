@@ -5,7 +5,7 @@ import { ccc } from "@ckb-ccc/connector-react";
 import { useTranslation } from "react-i18next";
 import { useNotification } from "@/context/NotificationProvider";
 import { groupDigits, sanitizeNumericInput } from "@/utils/stringUtils";
-import { clearCacheOnUnknownInput, formatError } from "@/utils/errorUtils";
+import { formatError } from "@/utils/errorUtils";
 import { useGetExplorerLink } from "@/hooks/Explorer";
 import { ButtonLoadingContent } from "./ButtonLoadingContent";
 
@@ -178,9 +178,7 @@ const Transfer: React.FC = () => {
     let txHash: string | undefined;
     try {
       const tx = await buildTransaction();
-      txHash = await signer
-        .sendTransaction(tx)
-        .catch(clearCacheOnUnknownInput(signer.client));
+      txHash = await signer.sendTransaction(tx);
       progressId = showNotification(
         "progress",
         withTx("notifications.pendingTransaction", txHash),
