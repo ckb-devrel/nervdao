@@ -132,7 +132,8 @@ const AppLayout: React.FC = () => {
       case "deposit":
         return <Deposit />;
       case "transfer":
-        return <Transfer />;
+        // Keyed by signer: its balances, typed amount and pending Max belong to one account.
+        return <Transfer key={identityKey(signer)} />;
       case "ickb":
         // Keyed by signer: its preview and typed amount belong to one account.
         return <Ickb key={identityKey(signer)} />;
