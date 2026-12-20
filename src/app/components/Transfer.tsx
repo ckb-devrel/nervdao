@@ -2,12 +2,36 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ccc } from "@ckb-ccc/connector-react";
+import { ickb } from "@ickb/sdk";
 import { useTranslation } from "react-i18next";
+import { refreshIckb } from "@/cores/ickb";
 import { useNotification } from "@/context/NotificationProvider";
 import { groupDigits, sanitizeNumericInput } from "@/utils/stringUtils";
 import { clearCacheOnUnknownInput, formatError } from "@/utils/errorUtils";
 import { useGetExplorerLink } from "@/hooks/Explorer";
 import { ButtonLoadingContent } from "./ButtonLoadingContent";
+
+// The deployed xUDT script, which every iCKB send runs, fails a transaction with more than 2,048
+// inputs of any lock or type:
+// https://github.com/nervosnetwork/ckb-production-scripts/blob/abdcb117/c/xudt_rce.c#L42
+const ICKB_MAX_INPUTS = 2048;
+
+// The iCKB cells a send spends, and so Max: the first 2,048 the indexer returns. The length range
+// makes the type match exact; the filter alone matches a prefix.
+async function findIckbCells(signer: ccc.Signer) {
+  const size = ickb.UDT.occupiedSize;
+  const cells: ccc.Cell[] = [];
+  let balance = ccc.Zero;
+  for await (const cell of signer.findCells(
+    { script: ickb.UDT, scriptLenRange: [size, size + 1], outputDataLenRange: [16, 0xffffffff] },
+    true,
+  )) {
+    cells.push(cell);
+    balance += ccc.udtBalanceFrom(cell.outputData);
+    if (cells.length === ICKB_MAX_INPUTS) break;
+  }
+  return { cells, balance };
+}
 
 const Transfer: React.FC = () => {
   const signer = ccc.useSigner();
@@ -19,31 +43,56 @@ const Transfer: React.FC = () => {
   const [amount, setAmount] = useState("");
   const [balance, setBalance] = useState("-");
   const [transactionFee, setTransactionFee] = useState("-");
+  const [cellSpace, setCellSpace] = useState("-");
   const [addressError, setAddressError] = useState("");
   const [amountError, setAmountError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [showMaxBalanceHint, setShowMaxBalanceHint] = useState(false);
+  // Plain xUDT handling with only ickb.UDT from the SDK, on purpose, as an example for apps that
+  // hold or send iCKB without converting it:
+  // https://github.com/ickb/stack/tree/master/sdk#use-ickb-as-a-token
+  const [unit, setUnit] = useState<"CKB" | "iCKB">("CKB");
+  const [ickbBalance, setIckbBalance] = useState<ccc.Num>();
+  const ickbAvailable = ickbBalance !== undefined ? ccc.fixedPointToString(ickbBalance) : "-";
+  // The tab shown now: a CKB Max that finishes after a switch must not fill the iCKB amount.
+  const unitNow = useRef(unit);
+  unitNow.current = unit;
 
-  // The wallet connected now and the newest balance read: a read that finishes after a wallet
-  // switch, or after a newer read started, must not replace the balance shown. A send that
-  // confirms after a switch skips its read, so it cannot outdate the new wallet's read.
-  const signerNow = useRef(signer);
-  signerNow.current = signer;
+  // The newest balance read of each unit: a read that finishes after a newer one started must not
+  // replace the balance shown. A wallet switch remounts the page (its key in AppLayout), so a late
+  // read of the old wallet lands on the discarded copy.
   const lastRead = useRef(0);
+  const lastIckbRead = useRef(0);
 
   const refreshBalance = useCallback(async () => {
-    if (!signer || signerNow.current !== signer) return;
+    if (!signer) return;
     const read = ++lastRead.current;
     const next = await signer
       .getBalance()
       .then((balance) => ccc.fixedPointToString(balance), () => "-");
-    if (signerNow.current === signer && lastRead.current === read) setBalance(next);
+    if (lastRead.current === read) setBalance(next);
   }, [signer]);
 
   useEffect(() => {
     void refreshBalance();
   }, [refreshBalance]);
+
+  const refreshIckbBalance = useCallback(async () => {
+    if (!signer) return;
+    const read = ++lastIckbRead.current;
+    let next: ccc.Num | undefined;
+    try {
+      next = (await findIckbCells(signer)).balance;
+    } catch {
+      next = undefined;
+    }
+    if (lastIckbRead.current === read) setIckbBalance(next);
+  }, [signer]);
+
+  useEffect(() => {
+    if (unit === "iCKB") void refreshIckbBalance();
+  }, [refreshIckbBalance, unit]);
 
   const getRecipient = useCallback(async () => {
     if (!address.trim()) {
@@ -55,6 +104,37 @@ const Transfer: React.FC = () => {
   const buildTransaction = useCallback(async () => {
     if (!signer) throw new Error(t("transferForm.walletUnavailable"));
     const recipient = await getRecipient();
+    if (unit === "iCKB") {
+      const value = ccc.fixedPointFrom(amount);
+      // "0." passes the text guards; a zero iCKB send would still move a cell's CKB.
+      if (value === ccc.Zero) {
+        throw new Error(t("transferForm.amountRequired"));
+      }
+      // Scanned again, since the cells may have changed since Max. Every scanned cell goes in, not
+      // only enough for the amount: the input count never depends on the order in which CCC
+      // completes inputs, while each send consolidates the iCKB cells, zero-amount ones included.
+      // The fee stays within the limit: each iCKB input carries its occupied capacity, about 146
+      // CKB with the default lock, while the send outputs only two iCKB cells, so completeFeeBy
+      // adds plain cells only when few iCKB cells go in.
+      const { cells, balance } = await findIckbCells(signer);
+      if (balance < value) {
+        throw new ccc.ErrorTransactionInsufficientCoin(value - balance, ickb.UDT);
+      }
+      const tx = ccc.Transaction.default();
+      for (const cell of cells) {
+        tx.addInput(cell);
+      }
+      // No capacity: CCC fills the occupied size, CKB the recipient receives with the iCKB.
+      tx.addOutput({ lock: recipient.script, type: ickb.UDT }, ccc.numLeToBytes(value, 16));
+      await tx.addCellDepsOfKnownScripts(signer.client, ccc.KnownScript.XUdt);
+      const change = balance - value;
+      if (change > ccc.Zero) {
+        const { script: lock } = await signer.getRecommendedAddressObj();
+        tx.addOutput({ lock, type: ickb.UDT }, ccc.numLeToBytes(change, 16));
+      }
+      await tx.completeFeeBy(signer);
+      return tx;
+    }
     const capacity = ccc.fixedPointFrom(amount);
     const output = ccc.CellOutput.from({ capacity, lock: recipient.script });
     const minimalCapacity = ccc.fixedPointFrom(output.occupiedSize);
@@ -71,16 +151,18 @@ const Transfer: React.FC = () => {
     await tx.completeInputsByCapacity(signer);
     await tx.completeFeeBy(signer);
     return tx;
-  }, [amount, getRecipient, signer, t]);
+  }, [amount, getRecipient, signer, t, unit]);
 
   // Debounce transaction building to validate the recipient/amount and estimate the fee before sending.
   useEffect(() => {
     if (!signer || !address.trim() || !amount || amount === "0") {
       setTransactionFee("-");
+      setCellSpace("-");
       return;
     }
 
     setTransactionFee("-");
+    setCellSpace("-");
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       try {
@@ -91,6 +173,7 @@ const Transfer: React.FC = () => {
           (await tx.getInputsCapacity(signer.client)) - tx.getOutputsCapacity();
         if (!cancelled) {
           setTransactionFee(ccc.fixedPointToString(fee));
+          setCellSpace(ccc.fixedPointToString(tx.outputs[0].capacity));
           setAmountError("");
         }
       } catch (error) {
@@ -101,9 +184,13 @@ const Transfer: React.FC = () => {
           await getRecipient();
           const message = formatError(error);
           setAmountError(
-            /insufficient|not enough capacity/i.test(message)
-              ? t("transferForm.insufficientBalanceWithFee")
-              : message,
+            unit === "iCKB" && error instanceof ccc.ErrorTransactionInsufficientCoin
+              ? t("ickbTxInfo.insufficientIckb")
+              : unit === "iCKB" && error instanceof ccc.ErrorTransactionInsufficientCapacity
+                ? t("ickbTxInfo.insufficientCapacity")
+                : /insufficient|not enough capacity/i.test(message)
+                  ? t("transferForm.insufficientBalanceWithFee")
+                  : message,
           );
         } catch {
           setAddressError(t("transferForm.invalidAddress"));
@@ -115,7 +202,7 @@ const Transfer: React.FC = () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [address, amount, buildTransaction, getRecipient, signer, t]);
+  }, [address, amount, buildTransaction, getRecipient, signer, t, unit]);
 
   const validateAddress = async () => {
     if (!address.trim()) {
@@ -134,7 +221,10 @@ const Transfer: React.FC = () => {
 
   const handleAmountChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = sanitizeNumericInput(event.target.value);
-    if (balance !== "-" && ccc.fixedPointFrom(value) >= ccc.fixedPointFrom(balance)) {
+    if (unit === "iCKB") {
+      // The fee is paid in CKB, so all of the iCKB can go.
+      setAmountError(ickbBalance !== undefined && ccc.fixedPointFrom(value) > ickbBalance ? t("ickbTxInfo.insufficientIckb") : "");
+    } else if (balance !== "-" && ccc.fixedPointFrom(value) >= ccc.fixedPointFrom(balance)) {
       setAmountError(t("transferForm.insufficientBalanceWithFee"));
     } else {
       setAmountError("");
@@ -147,6 +237,11 @@ const Transfer: React.FC = () => {
     // The end of a send clears the amount, so the amount stays fixed until then rather than lose
     // a draft typed meanwhile.
     if (!signer || isSubmitting) return;
+    if (unit === "iCKB") {
+      if (ickbAvailable !== "-") setAmount(ickbAvailable);
+      setAmountError("");
+      return;
+    }
     if (!(await validateAddress())) return;
 
     try {
@@ -156,6 +251,7 @@ const Transfer: React.FC = () => {
       });
       await tx.completeInputsAll(signer);
       await tx.completeFeeChangeToOutput(signer, 0);
+      if (unitNow.current !== "CKB") return;
       const maxAmount = ccc.fixedPointToString(tx.outputs[0].capacity);
       setAmount(maxAmount);
       setAmountError("");
@@ -194,6 +290,7 @@ const Transfer: React.FC = () => {
       // Not awaited: the transfer is already confirmed, so a failed or slow balance read must neither
       // report it as failed nor keep the form in progress.
       void refreshBalance();
+      if (unit === "iCKB") void refreshIckbBalance();
     } catch (error) {
       // CCC stops waiting after a minute, while the sent transaction may still confirm. Clearing the
       // amount keeps a retry, which would build on the first send's change and send twice, from
@@ -207,6 +304,7 @@ const Transfer: React.FC = () => {
       }
     } finally {
       if (progressId) removeNotification(progressId);
+      if (progressId) refreshIckb();
       setIsSubmitting(false);
       setIsPending(false);
     }
@@ -216,10 +314,32 @@ const Transfer: React.FC = () => {
     <div className="flex flex-grow justify-center">
       <div className="bg-gray-800 rounded-lg p-6 w-full max-w-2xl self-start">
         <h2 className="text-2xl font-play font-bold mb-4">
-          {t("transferForm.sendCkb")}
+          {t(unit === "CKB" ? "transferForm.sendCkb" : "transferForm.sendIckb")}
         </h2>
-        <p className="text-gray-400 mb-2">{t("transferForm.availableCkb")}</p>
-        <p className="text-3xl font-bold font-play mb-6">{groupDigits(balance)} CKB</p>
+        <div role="tablist" className="flex gap-1 p-1 mb-6 font-play bg-gray-900 border border-white/10 rounded-lg">
+          {(["CKB", "iCKB"] as const).map((u) => (
+            <button
+              key={u}
+              type="button"
+              role="tab"
+              aria-selected={unit === u}
+              disabled={isSubmitting}
+              className={`basis-1/2 h-12 rounded-md text-sm sm:text-base transition duration-200 ${unit === u
+                ? "bg-btn-gradient text-gray-800 font-bold shadow-[0_0_8px_0_rgba(71,255,246,0.4)]"
+                : "text-gray-400 enabled:hover:text-white enabled:hover:bg-white/10 disabled:opacity-50"}`}
+              onClick={() => {
+                setUnit(u);
+                setAmount("");
+                setAmountError("");
+                setShowMaxBalanceHint(false);
+              }}
+            >
+              {u}
+            </button>
+          ))}
+        </div>
+        <p className="text-gray-400 mb-2">{t(unit === "CKB" ? "transferForm.availableCkb" : "transferForm.availableIckb")}</p>
+        <p className="text-3xl font-bold font-play mb-6">{groupDigits(unit === "CKB" ? balance : ickbAvailable)} {unit}</p>
 
         <label className="block text-gray-400 mb-2" htmlFor="recipient-address">
           {t("transferForm.recipientAddress")}
@@ -280,6 +400,12 @@ const Transfer: React.FC = () => {
           <span>{t("transferForm.transactionFee")}</span>
           <span>{groupDigits(transactionFee)} CKB</span>
         </div>
+        {unit === "iCKB" && (
+          <div className="flex justify-between gap-4 mt-2 text-gray-400">
+            <span>{t("transferForm.cellSpace")}</span>
+            <span className="whitespace-nowrap">{groupDigits(cellSpace)} CKB</span>
+          </div>
+        )}
 
         <button
           onClick={handleTransfer}

@@ -4,42 +4,52 @@ import React, { useState, useSyncExternalStore } from "react";
 import { Dashboard } from "./Dashboard";
 import Title from "./Ttitle";
 import Deposit from "./Deposit";
-import { icons, Info, Menu, Globe, Check } from "lucide-react";
+import { icons, Menu, Globe, Check } from "lucide-react";
 import { useGetExplorerLink } from "@/hooks/Explorer";
 import Ickb from "./Ickb";
-import { Tooltip } from "react-tooltip";
-import { createPortal } from "react-dom";
-import ReactDOMServer from "react-dom/server";
-import IckbInfo from "./IckbInfo";
-import { IckbModal } from "./IckbModal";
+import { CollectableDot } from "./IckbCollectableDot";
+import { IckbTitle } from "./IckbTitle";
 import { useTranslation } from "react-i18next";
 import { SUPPORTED_LANGUAGES, SupportedLanguage } from "@/i18n/config";
 import LanguageSwitcher from "./LanguageSwitcher";
 import Transfer from "./Transfer";
+import { ccc } from "@ckb-ccc/connector-react";
+import { identityKey, useIckbState } from "@/cores/ickb";
+
+function NavIcon({ icon, iconName, dot }: { icon: keyof typeof icons; iconName?: string; dot?: boolean }) {
+  const Icon = icons[icon];
+  return (
+    <span className="relative flex">
+      {iconName ? <img src={"/svg/icon-" + iconName + ".svg"} alt={iconName} className={iconName === "ickb" ? "w-8 h-8" : "w-7 h-7"} /> : <Icon className="w-7 h-7" />}
+      {dot && <CollectableDot className="top-0 right-0 ring-gray-950" />}
+    </span>
+  );
+}
 
 function NavItem({
   icon,
   label,
   isActive,
   onClick,
-  iconName
+  iconName,
+  note
 }: {
   icon: keyof typeof icons;
   iconName?: string;
   label: string;
   isActive?: boolean;
   onClick?: () => void;
+  note?: string;
 }) {
-  const Icon = icons[icon]
   return (
     <li
       className={`flex flex-col cursor-pointer flex-grow min-w-14 py-2 items-center  justify-center hover:bg-gray-700 hover:border-b-2 lg:border-l-2 lg:hover:border-b-0 lg:hover:border-l-2 hover:border-cyan-500 ${isActive ? "bg-gray-700 border-b-2 lg:border-b-0 lg:border-l-2 border-cyan-500" : "border-gray-950"
         }`}
       onClick={onClick}
     >
-      {iconName ? <img src={"/svg/icon-" + iconName + ".svg"} alt={iconName} className={iconName === "ickb" ? "w-8 h-8" : "w-7 h-7"} /> : <Icon className="w-7 h-7" />}
+      <NavIcon icon={icon} iconName={iconName} dot={!!note} />
 
-      <p className="font-work-sans text-xs transform scale-75">{label}</p>
+      <p className="font-work-sans text-xs transform scale-75">{label}{note && <span className="sr-only"> {note}</span>}</p>
     </li>
   );
 }
@@ -50,51 +60,25 @@ function NavItemMobile({
   label,
   isActive,
   onClick,
+  note,
 }: {
   iconName?: string;
   icon: keyof typeof icons;
   label: string;
   isActive?: boolean;
   onClick?: () => void;
+  note?: string;
 }) {
-  const Icon = icons[icon];
-
   return (
     <li
       className={`flex flex-grow cursor-pointer min-w-14 pl-6 py-2 items-center border-cyan-500 ${isActive ? "bg-gray-700 border-b-2 lg:border-b-0 lg:border-l-2" : ""
         }`}
       onClick={onClick}
     >
-      {iconName ? <img src={"/svg/icon-" + iconName + ".svg"} alt={iconName} className={iconName === "ickb" ? "w-8 h-8" : "w-7 h-7"} /> : <Icon className="w-7 h-7" />}
-      <p className="font-work-sans transform scale-75">{label}</p>
+      <NavIcon icon={icon} iconName={iconName} dot={!!note} />
+      <p className="font-work-sans transform scale-75">{label}{note && <span className="sr-only"> {note}</span>}</p>
     </li>
   );
-}
-
-// The iCKB title owns its Info modal, so leaving the page, even by browser Back, unmounts and
-// closes it, and Forward returns with it closed. The modal is portaled to <body>, since inside the
-// title's <h1> it would take the heading's font.
-function IckbTitle() {
-  const [infoOpen, setInfoOpen] = useState(false);
-  const { t } = useTranslation();
-  return <>
-    iCKB
-    <a
-      data-tooltip-id="top-tooltip"
-      className="hidden sm:inline-block "
-      data-tooltip-html={ReactDOMServer.renderToStaticMarkup(IckbInfo({ whatIsIckb: t("ickbInfo.whatIsIckb"), desc: t("ickbInfo.desc"), fasterWithdrawals: t("ickbInfo.fasterWithdrawals"), fasterWithdrawalsDesc: t("ickbInfo.fasterWithdrawalsDesc"), greaterLiquidity: t("ickbInfo.greaterLiquidity"), greaterLiquidityDesc: t("ickbInfo.greaterLiquidityDesc"), learnMore: t("ickbInfo.learnMore") }))}
-    >
-      <Info className="w-5 h-5 cursor-pointer ml-1 inline-block" />
-    </a>
-    <a
-
-      className="inline-block sm:hidden "
-      onClick={()=>{setInfoOpen(true)}}
-    >
-      <Info className="w-5 h-5 cursor-pointer ml-1 inline-block" />
-    </a>
-    {infoOpen&& createPortal(<IckbModal isOpen={infoOpen} onClose={()=>setInfoOpen(false)} infos={IckbInfo({ whatIsIckb: t("ickbInfo.whatIsIckb"), desc: t("ickbInfo.desc"), fasterWithdrawals: t("ickbInfo.fasterWithdrawals"), fasterWithdrawalsDesc: t("ickbInfo.fasterWithdrawalsDesc"), greaterLiquidity: t("ickbInfo.greaterLiquidity"), greaterLiquidityDesc: t("ickbInfo.greaterLiquidityDesc"), learnMore: t("ickbInfo.learnMore") })} />, document.body)}
-  </>;
 }
 
 // The pages a URL hash opens; any other hash, or none, opens the Dashboard and is left as it is.
@@ -120,6 +104,10 @@ const AppLayout: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { index } = useGetExplorerLink();
   const { t, i18n } = useTranslation();
+  const signer = ccc.useSigner();
+  // Read here, so the dot shows on whichever page the app opens.
+  const { data: ickbState } = useIckbState();
+  const ickbNote = ickbState?.hasCollectable ? t("ickbOrderItem.all") : undefined;
   const currentLang = (Object.keys(SUPPORTED_LANGUAGES).includes(i18n.language) ? i18n.language : "en") as SupportedLanguage;
 
   const getTitle = () => {
@@ -144,9 +132,11 @@ const AppLayout: React.FC = () => {
       case "deposit":
         return <Deposit />;
       case "transfer":
-        return <Transfer />;
+        // Keyed by signer: its balances, typed amount and pending Max belong to one account.
+        return <Transfer key={identityKey(signer)} />;
       case "ickb":
-        return <Ickb />;
+        // Keyed by signer: its preview and typed amount belong to one account.
+        return <Ickb key={identityKey(signer)} />;
     }
   };
 
@@ -183,6 +173,7 @@ const AppLayout: React.FC = () => {
                 label={t("common.ickb")}
                 isActive={currentPage === "ickb"}
                 onClick={() => setCurrentPage("ickb")}
+                note={ickbNote}
               />
               <NavItem
                 icon="ChartBarBig"
@@ -210,10 +201,13 @@ const AppLayout: React.FC = () => {
         <div className="mx-4 py-2 flex justify-between items-center">
           <img src="./svg/plain-icon.svg" alt="logo" className="w-10 h-10" />
           <div className="flex items-center gap-2">
-            <Menu
-              className="w-8 h-8 cursor-pointer"
-              onClick={() => setIsOpen(!isOpen)}
-            />
+            <span className="relative flex">
+              <Menu
+                className="w-8 h-8 cursor-pointer"
+                onClick={() => setIsOpen(!isOpen)}
+              />
+              {ickbNote && !isOpen && <CollectableDot className="top-0 right-0 ring-gray-950" />}
+            </span>
           </div>
         </div>
         {isOpen ? (
@@ -243,6 +237,7 @@ const AppLayout: React.FC = () => {
                 label={t("common.ickb")}
                 isActive={currentPage === "ickb"}
                 onClick={() => setCurrentPage("ickb")}
+                note={ickbNote}
               />
               <NavItemMobile
                 icon="ChartBarBig"
@@ -290,18 +285,6 @@ const AppLayout: React.FC = () => {
         <Title languageSwitcher={<LanguageSwitcher />}>{getTitle()}</Title>
         {renderContent()}
       </main>
-      <Tooltip id="top-tooltip"
-        openOnClick
-        place={"bottom-start"}
-        style={{
-          color: "#fff",
-          borderRadius: '8px',
-          borderWidth: '1px',
-          borderColor: '#FFFFFF33',
-          pointerEvents: 'inherit',
-          boxShadow: ' 0px 4px 6px -2px #88888814,0px 10px 15px -3px #8888881F',
-        }}
-      />
     </div>
   );
 };

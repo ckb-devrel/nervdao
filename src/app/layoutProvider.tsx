@@ -5,6 +5,9 @@ import { NotificationProvider } from "@/context/NotificationProvider";
 import Notification from "@/app/components/Notification";
 import { CSSProperties, useEffect, useState } from "react";
 import { I18nProvider } from "@/i18n/I18nProvider";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { ickb } from "@ickb/sdk";
+import { queryClient } from "@/cores/ickb";
 
 interface ClientOption {
   name: string;
@@ -48,9 +51,10 @@ export function LayoutProvider({ children }: { children: React.ReactNode }) {
   const [clientOptions, setClientOptions] = useState<ClientOption[]>();
 
   useEffect(() => {
+    // A pool and an order book span more blocks and transactions than CCC's default cache holds.
     const owner = ccc.OwnerAggregated.from([
-      ccc.ClientPublicTestnet.open(),
-      ccc.ClientPublicMainnet.open(),
+      ccc.ClientPublicTestnet.open({ cache: new ccc.ClientCacheMemory(...ickb.CACHE_SIZES) }),
+      ccc.ClientPublicMainnet.open({ cache: new ccc.ClientCacheMemory(...ickb.CACHE_SIZES) }),
     ] as const);
     const [testnet, mainnet] = owner.value;
 
@@ -90,12 +94,14 @@ export function LayoutProvider({ children }: { children: React.ReactNode }) {
       defaultClient={defaultClient}
       clientOptions={clientOptions}
     >
-      <I18nProvider>
-        <NotificationProvider>
-          {children}
-          <Notification />
-        </NotificationProvider>
-      </I18nProvider>
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider>
+          <NotificationProvider>
+            {children}
+            <Notification />
+          </NotificationProvider>
+        </I18nProvider>
+      </QueryClientProvider>
     </ccc.Provider>
   );
 }

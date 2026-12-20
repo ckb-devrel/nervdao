@@ -1,7 +1,3 @@
-import {
-  CKB,
-  
-} from "@ickb/lumos-utils";
 export function truncateString(str: string, frontChars: number, endChars: number): string {
   if (str.length <= frontChars + endChars) {
     return str;
@@ -25,9 +21,6 @@ export function formatBalance(balanceStr: string): string {
 export function groupDigits(text: string): string {
   // Only up to the dot: the same lookahead over the decimals would group them too.
   return text.replace(/^[^.]*/, (whole) => whole.replace(/\B(?=(\d{3})+$)/g, ","));
-}
-export function toText(n: bigint) {
-  return String(n / CKB) + String(Number(n % CKB) / Number(CKB)).slice(1);
 }
 
 /**

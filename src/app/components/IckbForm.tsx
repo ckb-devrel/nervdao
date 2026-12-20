@@ -1,65 +1,44 @@
-import React, { useState } from "react";
-import IckbDeposit from "./IckbDeposit";
-import { type WalletConfig } from "@/cores/config";
-import IckbWithDraw from "./IckbWithdraw";
-import IckbStatus from "./IckbStatus";
-import { useQuery } from "@tanstack/react-query";
-import { l1StateOptions } from "@/cores/queries";
-import { IckbMaturityItems } from "./IckbMaturityItems";
+import React from "react";
+import { ccc } from "@ckb-ccc/connector-react";
+import { ickb } from "@ickb/sdk";
+import IckbConvert from "./IckbConvert";
 import IckbActiveOrders from "./IckbActiveOrders";
 import IckbHistoryOrders from "./IckbHistoryOrders";
 import { useTranslation } from "react-i18next";
+import { IckbStep } from "./IckbStep";
+import IckbOrderInfo from "./IckbOrderInfo";
+import { useConversionPreview } from "@/hooks/IckbTransaction";
 
-const IckbForm: React.FC<{ walletConfig: WalletConfig }> = ({ walletConfig }) => {
-    const [status, setStatus] = useState<string>("deposit");
+const IckbForm: React.FC<{ state: ickb.State }> = ({ state }) => {
     const { t } = useTranslation();
-    const { data: ickbData, refetch } = useQuery(
-        l1StateOptions(!walletConfig.chain),
-
-    );
-
-    const handleChildEvent = () => {
-        refetch()
-    }
+    // A conversion of zero collects what is ready. Completed reads Collect's build state, so both
+    // move together.
+    const collect = useConversionPreview(state, "ckb-to-ickb", ccc.Zero);
+    const collectState = collect.shown?.state ?? state;
+    const title = t("ickbRequestInfo.title");
+    const info = IckbOrderInfo({
+        title,
+        desc: t("ickbRequestInfo.desc"),
+        states: (["order", "direct-plus-order"] as const).map((way) => ({
+            state: "way" as const,
+            label: t("ickbOrderInfo.stateLabel", { state: t(`ickbTxInfo.via-${way}`) }),
+            desc: t(`ickbTxInfo.${way}`),
+        })),
+        tip: t("ickbOrderInfo.tip"),
+        tipDesc: t("ickbRequestInfo.tipDesc"),
+    });
     return (
         <>
-            {ickbData && <>
-                <div className="space-y-6 flex flex-col flex-1">
-                    <div className="bg-gray-900 rounded-lg p-6">
-                        <div className="flex flex-row font-play mb-4 mt-4 border border-[#777] rounded-lg text-center">
-                            <div className={`basis-1/2 py-4 rounded-l-lg cursor-pointer  ${status === 'deposit' && 'bg-cyan-500 text-gray-800 font-bold'}`} onClick={() => setStatus('deposit')}>{t("ickbForm.deposit")}</div>
-                            <div className={`basis-1/2 py-4 rounded-r-lg cursor-pointer  ${status === 'withdraw' && 'bg-cyan-500 text-gray-800 font-bold'}`} onClick={() => setStatus('withdraw')}>{t("ickbForm.withdraw")}</div>
-                        </div>
-                        <div className={status === 'deposit' ? 'block' : 'hidden'}><IckbDeposit ickbData={ickbData} onUpdate={handleChildEvent} /></div>
-                        <div className={status !== 'deposit' ? 'block' : 'hidden'}><IckbWithDraw ickbData={ickbData} onUpdate={handleChildEvent} /></div>
-
-                    </div>
-                    {(ickbData && ickbData.myMaturity.length) ?
-                        <div className="bg-gray-900 rounded-lg p-6 flex flex-col  mt-6">
-                            <h3 className="text-xl font-play font-bold mb-4">{t("ickbForm.pendingNervosDAOWithdraw")}</h3>
-                            <div>
-                                {ickbData.myMaturity.map((item, index) => {
-                                    return (
-                                        <IckbMaturityItems
-                                            walletConfig={walletConfig}
-                                            key={index}
-                                            item={
-                                                item
-                                            }
-                                        />
-                                    )
-                                })}
-                            </div>
-                        </div>
-                        : <></>}
+            <div className="contents lg:flex lg:flex-col lg:flex-1">
+                <div className="bg-gray-800 rounded-lg p-4 sm:p-6">
+                    <IckbStep n={1} info={{ label: title, content: info }} className="mb-4 lg:-mt-2" />
+                    <IckbConvert state={state} />
                 </div>
-                <div className="flex-1 flex-row">
-                    <IckbActiveOrders  ickbData={ickbData} walletConfig={walletConfig} onUpdate={handleChildEvent} />
-                    <IckbStatus ickbData={ickbData} />
-                    {walletConfig && <IckbHistoryOrders  walletConfig={walletConfig}  />}
-                </div>
-            </>
-            }
+            </div>
+            <div className="contents lg:flex lg:flex-col lg:flex-1 lg:space-y-6 2xl:contents">
+                <IckbActiveOrders state={collectState} preview={collect} />
+                <IckbHistoryOrders state={collectState} />
+            </div>
         </>
     );
 };
