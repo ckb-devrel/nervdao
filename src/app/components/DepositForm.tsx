@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState  } from "react";
 import { ccc } from "@ckb-ccc/connector-react";
 import { useNotification } from "@/context/NotificationProvider";
 import { useTranslation } from "react-i18next";
+import { refreshIckb } from "@/cores/ickb";
 import { groupDigits, sanitizeNumericInput } from "@/utils/stringUtils";
 import { clearCacheOnUnknownInput, formatError } from "@/utils/errorUtils";
 import { useGetExplorerLink } from "@/hooks/Explorer";
@@ -145,6 +146,7 @@ const DepositForm: React.FC = () => {
       }
     } finally {
       if (progressId) removeNotification(progressId);
+      if (progressId) refreshIckb();
       setTransTbc(false);
       setDepositPending(false);
     }
