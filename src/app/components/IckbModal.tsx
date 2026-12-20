@@ -14,11 +14,11 @@ export function IckbModal({
     };
     return (
         <div
-            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50  max-h-[100vh] text-white"
+            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50  max-h-[100vh]"
             onClick={handleClose}
         >
             <div
-                className="bg-gray-800 rounded-lg p-6 w-4/5 max-w-md relative max-h-full overflow-y-auto"
+                className="bg-gray-800 text-white rounded-lg p-6 w-4/5 max-w-md relative max-h-full overflow-y-auto"
                 onClick={(e) => e.stopPropagation()}
             >
                 <button
