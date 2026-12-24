@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState  } from "react";
 import { ccc } from "@ckb-ccc/connector-react";
 import { useNotification } from "@/context/NotificationProvider";
 import { useTranslation } from "react-i18next";
+import { refreshIckb } from "@/cores/ickb";
 import { groupDigits, sanitizeNumericInput } from "@/utils/stringUtils";
 import { formatError } from "@/utils/errorUtils";
 import { useGetExplorerLink } from "@/hooks/Explorer";
@@ -120,6 +121,7 @@ const DepositForm: React.FC = () => {
         withTx("notifications.pendingTransaction", txHash)
       );
       setDepositPending(true);
+      refreshIckb();
       await signer.client.waitTransaction(txHash);
       showNotification("success", withTx("notifications.committed", txHash));
       setAmount("");
@@ -143,6 +145,7 @@ const DepositForm: React.FC = () => {
       }
     } finally {
       if (progressId) removeNotification(progressId);
+      if (progressId) refreshIckb();
       setTransTbc(false);
       setDepositPending(false);
     }

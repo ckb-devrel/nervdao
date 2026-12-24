@@ -9,6 +9,7 @@ import { useGetExplorerLink } from "@/hooks/Explorer";
 import { useNotification } from "@/context/NotificationProvider";
 import { getClaimEpoch } from "@/utils/epoch";
 import { useTranslation } from "react-i18next";
+import { refreshIckb } from "@/cores/ickb";
 import { ButtonLoadingContent } from "./ButtonLoadingContent";
 
 interface DaoWithdrawDetailModalProps {
@@ -138,6 +139,7 @@ export function DaoWithdrawDetailModal({
         withTx("notifications.pendingTransaction", result)
       );
       setIsPending(true);
+      refreshIckb();
       await signer.client.waitTransaction(result);
       showNotification("success", withTx("notifications.committed", result));
     } catch (error) {
@@ -152,6 +154,7 @@ export function DaoWithdrawDetailModal({
       }
     } finally {
       if (progressId) removeNotification(progressId);
+      if (progressId) refreshIckb();
       setIsSubmitting(false);
       setIsPending(false);
     }
