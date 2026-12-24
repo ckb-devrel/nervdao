@@ -12,7 +12,7 @@ import { IckbTitle } from "./IckbTitle";
 import { useTranslation } from "react-i18next";
 import { SUPPORTED_LANGUAGES, SupportedLanguage } from "@/i18n/config";
 import LanguageSwitcher from "./LanguageSwitcher";
-import Transfer from "./Transfer";
+import TransferPage from "./TransferPage";
 import { useIckbState } from "@/cores/ickb";
 
 function NavIcon({ icon, iconName, dot }: { icon: keyof typeof icons; iconName?: string; dot?: boolean }) {
@@ -130,7 +130,7 @@ const AppLayout: React.FC = () => {
       case "deposit":
         return <Deposit />;
       case "transfer":
-        return <Transfer />;
+        return <TransferPage />;
       case "ickb":
         return <Ickb />;
     }
