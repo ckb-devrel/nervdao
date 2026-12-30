@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ccc } from "@ckb-ccc/connector-react";
 import { useTranslation } from "react-i18next";
+import { refreshIckb } from "@/cores/ickb";
 import { useNotification } from "@/context/NotificationProvider";
 import { groupDigits, sanitizeNumericInput } from "@/utils/stringUtils";
 import { formatError } from "@/utils/errorUtils";
@@ -184,6 +185,7 @@ const Transfer: React.FC = () => {
         withTx("notifications.pendingTransaction", txHash),
       );
       setIsPending(true);
+      refreshIckb();
       await signer.client.waitTransaction(txHash);
       showNotification("success", withTx("notifications.committed", txHash));
       setAmount("");
@@ -205,6 +207,7 @@ const Transfer: React.FC = () => {
       }
     } finally {
       if (progressId) removeNotification(progressId);
+      if (progressId) refreshIckb();
       setIsSubmitting(false);
       setIsPending(false);
     }
